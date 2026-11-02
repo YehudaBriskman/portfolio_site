@@ -272,19 +272,26 @@
  *
  * ── the ramp, and why it stops short of full ink ──────────────────────────
  *
- * The bands are the page's own ink at four alphas over the paper ground, which
- * is the whole palette this chart needs: the site is ink on paper and the
+ * The bands are the page's own ink at four alphas over the ground, which is
+ * the whole palette this chart needs: the site is ink on a sheet and the
  * quantity being drawn is how much ink the day took. Nothing here introduces a
  * hue, so the gallery's one rule about colour — white walls, coloured
  * paintings — is untouched: a drawing is not a painting.
  *
- * The top band is 0.78 and not 1, and that is load-bearing rather than taste.
- * A wall has to be darker than the face above it or the column has no edge,
- * and the wall is built by compositing one more fixed shade over the band
- * (see `--city-shade`). At an alpha of 1 there is nothing left to darken and
- * the busiest columns would be flat silhouettes.
+ * THERE ARE TWO MEASURED RAMPS BELOW, one per ground, and the paper one is
+ * first because it is the one the numbers were originally derived on. The grid
+ * stands on the dark act today; the paper ramp is what it falls back to if it
+ * is ever placed on the page's own ground again, and it is kept measured
+ * rather than deleted because the dark one is derived FROM it.
  *
- * ── the measured ramp ─────────────────────────────────────────────────────
+ * The top band is 0.78 and not 1 on paper, and that is load-bearing rather
+ * than taste. A wall has to be darker than the face above it or the column has
+ * no edge, and on paper the wall is built by compositing one more fixed shade
+ * of ink over the band (see `--city-shade`). At an alpha of 1 there is nothing
+ * left to darken and the busiest columns would be flat silhouettes. That
+ * particular ceiling does not bind on the dark act — see the second table.
+ *
+ * ── the measured ramp, on paper ───────────────────────────────────────────
  *
  * Read out of the rendered page and composited over `--paper` (236 232 220).
  * The first row of alphas tried was 0.18 / 0.36 / 0.56 / 0.78 and it failed on
@@ -303,10 +310,81 @@
  * even ramp with no two bands closer than any other pair, which is the whole
  * requirement for a five-swatch scale.
  *
+ * -- the same ramp, re-derived on the dark act ----------------------------
+ *
+ * The year is the page's second dark act now, so this chart stands on
+ * `--panel` and the ramp above is the wrong way up. The source does not
+ * change and neither does the claim in `cityPlan.ts` that the two encodings
+ * "differ in resolution and not in source": both still come off `count`, the
+ * bands are still the quartiles of this year's own non-empty days, and the
+ * height is still the square root. What inverts is the DIRECTION of the ink.
+ * More ink on paper is darker; more ink on the dark act is lighter, and
+ * `rgb(var(--ink) / a)` already follows the ground because `.on-panel`
+ * re-points `--ink`.
+ *
+ * Two things do not follow it, and both had to be re-measured.
+ *
+ * THE EMPTY DAY, which was a literal `--paper-3` and is now the `--canvas-3`
+ * role. The dark act's recess is `--panel-3`, and it is LIGHTER than its
+ * ground because `--panel` has 0.37% of relative luminance and there is no
+ * room underneath it. It is placed at the same 1.23:1 step `--paper-3` takes
+ * off `--paper`, so a day with nothing in it is the same depth of dent on
+ * either ground — the derivation is in the `--panel-3` note in `index.css`.
+ *
+ * THE WALL, which composited a fixed layer of INK over the band. On this
+ * ground that would make a wall LIGHTER than the roof above it, which draws
+ * lit sides under dark tops and reads as a hole rather than as a solid. The
+ * operation is identical and the overlay swaps to the GROUND: see
+ * `--city-shade` below.
+ *
+ * The alphas are re-derived too, because the paper alphas on this ground give
+ * steps of 1.84 / 1.87 / 1.62 / 1.53 — a ramp that flattens toward the top,
+ * where the paper one opens out. Solved for four equal multiplicative steps
+ * from `--panel-3` to a ceiling chosen so the busiest band stands off its
+ * ground by what the paper band 4 stands off paper (8.20:1), then read back
+ * out of the rendered page the same way the paper table above was:
+ *
+ *   step   a     face             wall             vs prev   vs ground   face : wall
+ *   0      —     rgb( 34  34  39)  — none —           —        1.23 : 1      —
+ *   1      0.24  rgb( 67  66  66)  rgb( 42  42  43)  1.58 : 1  1.95 : 1  1.43 : 1
+ *   2      0.38  rgb( 99  98  97)  rgb( 59  59  60)  1.65 : 1  3.21 : 1  1.84 : 1
+ *   3      0.53  rgb(133 132 130)  rgb( 78  78  77)  1.63 : 1  5.23 : 1  2.23 : 1
+ *   4      0.70  rgb(173 171 168)  rgb(100  99  98)  1.63 : 1  8.53 : 1  2.62 : 1
+ *
+ * 1.58 / 1.65 / 1.63 / 1.63 against the paper ramp's 1.50 / 1.61 / 1.63 /
+ * 1.70, and 8.53:1 at the top against paper's 8.20:1. It is the same scale,
+ * measured on the other side.
+ *
+ * Two properties of the paper ramp survive the inversion and are worth
+ * stating because they were not aimed at:
+ *
+ *   The weakest face-to-wall edge in the scene IMPROVES, from 1.37:1 to
+ *   1.43:1, and it moves from the tallest columns to the shortest. On paper
+ *   the headroom ran out at the dark end; here it runs out at the dim end,
+ *   where a column stands 3.0px up on a phone and has barely any wall to
+ *   shade. The tallest columns now get the strongest edge, 2.62:1.
+ *
+ *   Band 4 sits between `--panel-soft` (168 164 154) and `--panel-ink`
+ *   (242 240 234), exactly as band 4 on paper sits between `--ink-soft` and
+ *   `--ink`. The chart never out-inks the type that labels it, on either
+ *   ground, and that was not arranged — it falls out of matching the top
+ *   band's separation from its own ground.
+ *
+ * The ceiling is 0.70 rather than paper's 0.78, and the reason the paper
+ * ceiling had — "a wall has to be darker than the face above it or the column
+ * has no edge, and at an alpha of 1 there is nothing left to darken" — does
+ * not apply here. The wall composites toward the ground now, so there is
+ * headroom all the way to 1.0. What sets 0.70 is the band's separation from
+ * its ground, above.
+ *
  * None of those is a text contrast ratio and none of them is claimed as one.
  * Nothing in the scene carries type; what carries the data in words is the
- * caption and the twelve-month table, which are set in `--ink-soft` on paper
- * like every other caption on the site.
+ * caption and the twelve-month table, and on this ground those are
+ * `--panel-soft` at 7.86:1 and `--panel-ink` at 17.15:1, with the table's
+ * hairlines in `--panel-rule` at 3.34:1. All three are re-measured against
+ * the real ground rather than against a brightened one: the drift in
+ * `ground/DarkAct.module.css` is masked to zero before it reaches any of
+ * them, and that file carries the measurement.
  */
 .cell {
   --city-rise: 0;
@@ -314,7 +392,7 @@
   /*
    * The wall's alpha: the band with one fixed shade composited over it.
    *
-   * `a + 0.45 * (1 - a)` is source-over with a 0.45 ink layer on top, written
+   * `a + 0.45 * (1 - a)` is source-over with a 0.45 INK layer on top, written
    * out rather than drawn as a second background layer so that one declaration
    * carries both faces of the column and the two can never drift.
    *
@@ -323,8 +401,9 @@
    * own wall falls from 2.49:1 at the palest band to 1.37:1 at the darkest,
    * because each step has less headroom left than the one before. 1.37:1 is
    * the weakest edge in the scene and it is on the columns that need it least
-   * — the tallest ones, whose silhouette against the paper is doing the work
-   * the shading does on a short one.
+   * — the tallest ones, whose silhouette against the ground is doing the work
+   * the shading does on a short one. On the dark act the shortfall lands at
+   * the other end of the ramp and is smaller; the second table says where.
    */
   --city-shade: calc(var(--city-a) + 0.45 * (1 - var(--city-a)));
 
@@ -334,12 +413,17 @@
      as tall as one week is wide at every viewport. */
   aspect-ratio: 1;
   /*
-   * An empty day. `--paper-3` is the palette's recessed surface, which is what
-   * a day with nothing in it is: a dent in the paper rather than a mark on it.
-   * It is lighter than the first band, so the five steps are monotonic from
-   * nothing to the busiest day with no reversal in the middle.
+   * An empty day. `--canvas-3` is the palette's recessed surface, which is
+   * what a day with nothing in it is: a dent in the sheet rather than a mark
+   * on it. It is one step off the ground and one step short of the first band,
+   * so the five steps are monotonic from nothing to the busiest day with no
+   * reversal in the middle.
+   *
+   * The ROLE and not `--paper-3`, which is what this was: the grid stands on
+   * the dark act now, where the recess is `--panel-3` and points the other
+   * way. One declaration, right on both grounds.
    */
-  background: rgb(var(--paper-3));
+  background: rgb(var(--canvas-3));
   /* A pixel of radius on a cell that is 14.8px at the desktop measure and
      5.6px on a phone is the corner filed off and nothing more, which is what
      keeps 365 of them from reading as a woven texture. */
@@ -350,6 +434,32 @@
 .cell[data-step="2"] { --city-a: 0.46; }
 .cell[data-step="3"] { --city-a: 0.62; }
 .cell[data-step="4"] { --city-a: 0.78; }
+
+/*
+ * The same scale, on the other side of the ground. Both tables are in the
+ * ramp note above and both were measured rather than converted.
+ *
+ * `:global(.on-panel)` because the class is applied by `index.css` to the
+ * <section> this component renders, which is outside the module's scope — and
+ * it is keyed on the ground rather than on a `data-` attribute of this
+ * component's own, so a grid placed on a dark act anywhere takes the right
+ * ramp without being told.
+ *
+ * The wall is the band with 0.45 of THE GROUND over it, where the paper rule
+ * above is the band with 0.45 of the INK over it. `a * (1 - 0.45)` is the same
+ * source-over operation with the overlay's colour swapped, which is what keeps
+ * a wall darker than its own roof on a ground where more ink means lighter.
+ * Written as `* 0.55` rather than as a second composite, so the one number in
+ * this file that is the overlay's strength stays the same 0.45 read both ways.
+ */
+:global(.on-panel) .cell {
+  --city-shade: calc(var(--city-a) * 0.55);
+}
+
+:global(.on-panel) .cell[data-step="1"] { --city-a: 0.24; }
+:global(.on-panel) .cell[data-step="2"] { --city-a: 0.38; }
+:global(.on-panel) .cell[data-step="3"] { --city-a: 0.53; }
+:global(.on-panel) .cell[data-step="4"] { --city-a: 0.70; }
 
 /*
  * A day that happened: a top face, lifted, with a wall under it.

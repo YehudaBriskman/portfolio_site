@@ -101,6 +101,7 @@ ledger is a page-level document and not a comment.
 | # | beat | device family | the one reason it exists |
 |---|---|---|---|
 | — | entry | **shutter** | the page is behind something, and that something leaves |
+| — | the dark ground | **drift** | the dark act is a gap between two sheets, with light behind it |
 | 0 | title plate | **staged assembly** | the collection names itself, in four gated moves |
 | 1 | wall text | `flow` | the quiet before the peak |
 | 2 | **the pile** | `pin` | the work stacks up with weight |
@@ -109,7 +110,7 @@ ledger is a page-level document and not a comment.
 | 5 | specs | `count` | real numbers landing |
 | 6 | inquiry plate | `reveal` | the ask, as part of the collection |
 
-Seven families. No repeat in adjacent beats. `pin` is spent once, on the peak,
+Eight families. No repeat in adjacent beats. `pin` is spent once, on the peak,
 and `scrub` is spent once on beat 3 — the grammar bans a *second* scrub and
 has always allowed the first, which is the whole licence beat 3 has.
 
@@ -122,6 +123,111 @@ time beat 0's letters start falling the shutter has already left the document.
 It is in the ledger because it is a new device family on the page and the
 ledger exists so a family is not quietly reused — a black ground and a lit
 grid belong to nothing else on this site, and nothing else may take them.
+
+**`drift` is not a beat either, and it is not a section — it is a ground.**
+`components/ground/DarkAct.tsx` wraps the two sections that leave the paper,
+and the light moving at their boundaries belongs to the ground rather than to
+either act, which is why it has no number. It runs under beat 2 and beat 3
+both, and it cannot collide with either on adjacency for the same reason the
+entry row cannot: it is not a thing the reader scrolls *to*.
+
+**There are two dark acts and the ceiling is two.** Work and the year are the
+only two sections on the home page whose subject is the work itself — the
+objects, and the labour that made them. Everything between and after is the
+page talking about the work, and the page talks on paper. A third is a
+different page. Approach sits between them, which `pages/Index.tsx` had
+already argued for on motion grounds (two acts with real depth in them must
+not meet) and which now does the same job for the ground: two dark acts with
+nothing between them are one long dark act with a seam in it.
+
+**What `drift` actually is, after the first idea was thrown away.** The
+obvious build is a full-bleed brightness field — slow soft veils of a lighter
+tone drifting across the dark. It cannot be built honestly on `#0C0C0E`, and
+the reason is arithmetic rather than taste. The ground sits at 0.37% of
+relative luminance and every surface standing on it is within two points of
+that, so a field faint enough to leave them alone is invisible and a field a
+reader can see inverts them:
+
+| ground | L | `--panel-rule` | the grid's empty day |
+|---|---|---|---|
+| `--panel` | 0.37% | 3.34:1 | 1.23:1 |
+| + one veil of `--panel-ink` at .055 | 0.95% | 3.02:1 | 1.11:1 |
+| + two veils, ink and a blue tint | 1.91% | **2.60:1** | **1.04:1** |
+
+The bottom row takes the hairline under the 3:1 floor an audit put it above,
+and takes the contribution grid's empty day *below its own ground*, which
+reverses the first step of a five-band scale silently. The middle row is
+1.19:1 against bare `--panel` — and 1.18:1 is the step this codebase has
+already rejected once as "no difference at all".
+
+So the light is at the seams and nowhere else. Each junction carries two
+sources that travel along it at different rates — a broad blue wash and a
+narrow white highlight crossing it — and what reads as another layer is the
+moment they pass. The seam is a clipped box 1.8 arcs tall, 114px at 1440 and
+50px at 390 against 205px and 115px of padding before the first line of
+content, so the ground a reader reads on is *exactly* `--panel`: sampled off
+a screenshot beside the heading, beside the caption, above the grid, in the
+grid's own gutter and at the act's inline edge, all rgb(12 12 14), 1.00:1
+against the token. Every ratio in `index.css` stated against `--panel` still
+holds inside the act, as a property of the geometry rather than as a sum of
+percentages.
+
+**The edge it lights is the other half of the device, and it is not a
+radius.** #92's `--r-2xl` on the two block-start corners is kept as a budget
+and spent across the page: each corner takes `50%` in the inline axis, so the
+two curves meet and the act's top edge is one shallow arc. The foot is the
+same arc in paper, rising into the dark, so both junctions crest the same way
+and the dark band stays a constant thickness bowed over the page rather than a
+lozenge. A hairline of `--accent-on-panel` rides both, which is the same light
+the shutter's tile edges carry and is where that light went after the shutter
+left.
+
+**Measured, at 4x CPU throttle, 1440x900, nine passes after a discarded
+warm-up, interleaved against `main` with the arm order flipped each round:**
+
+| act | `main` | with the device | with the drift cancelled |
+|---|---|---|---|
+| beat 2, the pile | 59.9fps | 59.8 (−0.1) | 59.7 |
+| beat 3, the year | 59.9fps | **57.9 (−2.0)** | 59.8 (−0.1) |
+
+Everything that is not the drift — the arc, the crest, the hairlines, the seam
+boxes, the inverted ramp, six extra nodes and two observers — costs 0.1fps.
+The drift costs 2.0fps, and only on beat 3, where it composites alongside the
+365-column city; on beat 2 only one seam is in view at a time and the pile is
+2D, and the cost is inside the run-to-run spread. For scale, beat 3's own act
+costs 5.7fps against the same section paused, so the ground costs about a
+third of what the act on it does.
+
+It was 5.4fps before two findings. A `linear-gradient` mask on the seam was
+redundant next to the clip and cost 1.7fps, because a masked container with
+animating children is composited into its own texture and re-masked every
+frame. And a full-width *second* source cost 2.3fps on its own, which is why
+the second one is a narrow highlight crossing the first rather than a second
+wash — same parallax, about a sixth of the pixels. `will-change: transform`
+was tried and measured **worse**, 52.9 against 54.2, which is the same finding
+`EntryShutter.module.css` reports from the other direction.
+
+Largest Contentful Paint is unchanged: **−1ms** over 35 interleaved cold loads
+a side at 4x CPU, with both arms spanning the same 352–456ms and CLS 0.000
+throughout. The medians are unstable because the distribution is bimodal — two
+runs disagreed in sign, +38ms at ten loads a side and −44ms at twenty-five —
+so the mean over the pooled seventy is the honest summary, and it is nothing.
+
+**The device runs only while its act is on screen.** A continuously running
+animation has to justify itself while nobody is looking and it cannot, so
+`DarkAct.tsx` carries the page's third IntersectionObserver — one per act,
+firing at most twice a visit, flipping one attribute the stylesheet reads. Its
+`rootMargin` is a full viewport on the block axis, so the loops are always
+cancelled and restarted while the act is entirely off screen; cancelling
+restarts a loop at 0%, and that is only safe because nobody can see it happen.
+
+Its three off-switches land on the act with its boundary intact — both arcs,
+both hairlines, the crest, and a flat `--panel` ground. Nothing is hidden and
+nothing is half-drawn; what goes is the movement. The third switch is a real
+`@supports` rather than the reflex §4 warns about: there is no
+`animation-timeline` here to be missing, but without `overflow: clip` the
+sources paint past the arc onto the paper and past the seam onto the ground a
+reader reads on, and that is both a visible fault and an unmeasurable ground.
 
 `shutter` is the one device whose off state is *absence* rather than a finished
 drawing, which is why its exits are a `null` from the component and
@@ -243,8 +349,17 @@ A page with three peaks has none. The old plan had a smoke hero, colour splats
 and a card pile all competing at maximum effort, and the measurable result was
 that nothing on the page read as the most important thing on it. The current
 peak is the pile (beat 2) — *the work stacks up and you can feel the weight of
-it* — and it is the only place the page spends `pin`, the only dark act, and the
-only section allowed to cost a frame budget.
+it* — and it is the only place the page spends `pin` and the only section
+allowed to cost a frame budget.
+
+It is no longer the only dark act. It was, and the ground was part of what
+made it the peak; it is now one of two, with the year, on the subject rule in
+`index.css` rather than on importance. That does not move the peak, because
+the ground was never what the peak rule was about: the pile still pins, still
+takes the most scroll room, still carries the only asset budget, and the year
+still buys no scroll distance beyond its own height. What the pair costs it is
+the ground as a *signal* of the peak, and §2's ledger row for `drift` is where
+that trade is recorded.
 
 The practical consequence is that good ideas get cut for being in the wrong
 place rather than for being bad. The close was to have its form fold once and
@@ -429,6 +544,7 @@ direction, or set `fill-rule: evenodd` deliberately and know what it costs.
 | `motion/InkWipe.tsx` | ink arriving as a hard clip edge, plus the coloured band | `view()` |
 | `motion/InkRule.tsx` | a hairline drawing itself in | `view()` |
 | `city/ContributionCity.module.css` | `scrub` — one animation turns and raises 365 columns | named `view-timeline` on a static wrapper |
+| `ground/DarkAct.module.css` | `drift` — two lights crossing at each seam of the dark ground | clock, gated off-screen by an observer |
 
 ### Retired, and why
 
@@ -446,6 +562,13 @@ a future beat wants one — but it should be rebuilt against §4 rather than
 restored, because what was wrong with them is exactly what §4 exists to say.
 | `nav/useMotionPaused.ts` | the Pause control | — |
 | `nav/motion-paused.css` | what Pause does to the page | — |
+
+`ground/DarkAct.tsx` is the third component on the site with an
+`IntersectionObserver` in it, after `Rise` and `useEnteredOnce`, and it is the
+first whose observer does not fire once and stop. It fires on the way in and
+on the way out, twice per visit per act, and writes one attribute — which is
+still not a listener and still not per-frame work, and is the price of an
+ambient loop that refuses to run for nobody.
 
 Plus two scroll-position publishers, which are not devices:
 `hooks/useScrollProgress.ts` (the home page's palette and layer progress) and
