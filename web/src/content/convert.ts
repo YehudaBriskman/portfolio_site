@@ -52,7 +52,12 @@ function projectToStore(p: Project): StoreProject {
     decisions: (p.decisions ?? []).map((d, i) => ({
       title: tt(d.title, he?.decisions?.[i]?.title),
       body: tt(d.body, he?.decisions?.[i]?.body),
+      ...(d.kind ? { kind: d.kind } : {}),
     })),
+    solution: p.solution ? t(p.solution) : null,
+    differentiation: p.differentiation ? t(p.differentiation) : null,
+    evolution: (p.evolution ?? []).map((s) => ({ when: s.when, what: t(s.what) })),
+    claims: [],
     order: p.order,
     storyLine: tt(LINES[p.slug] ?? "", he?.storyLine),
   };
@@ -167,7 +172,10 @@ function projectFromStore(p: StoreProject, tx: (x: Text) => string): Project {
   if (p.problem) out.problem = tx(p.problem);
   if (p.role) out.role = tx(p.role);
   if (p.outcome) out.outcome = tx(p.outcome);
-  if (p.decisions.length > 0) out.decisions = p.decisions.map((d) => ({ title: tx(d.title), body: tx(d.body) }));
+  if (p.decisions.length > 0) out.decisions = p.decisions.map((d) => ({ title: tx(d.title), body: tx(d.body), ...(d.kind ? { kind: d.kind } : {}) }));
+  if (p.solution) out.solution = tx(p.solution);
+  if (p.differentiation) out.differentiation = tx(p.differentiation);
+  if (p.evolution?.length) out.evolution = p.evolution.map((s) => ({ when: s.when, what: tx(s.what) }));
   return out;
 }
 

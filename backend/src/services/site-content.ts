@@ -67,7 +67,9 @@ export async function publishedBundle(): Promise<ContentBundle> {
     const doc = docs[i];
     if (doc) out[BUNDLE_FIELD[k]] = parsedOr(k, doc.published);
   });
-  return out as ContentBundle;
+  const bundle = out as ContentBundle;
+  /* Claims are the owner's notes (#952): no public read carries one. */
+  return { ...bundle, projects: { items: bundle.projects.items.map((p) => ({ ...p, claims: [] })) } };
 }
 
 /**

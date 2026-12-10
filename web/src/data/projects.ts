@@ -42,7 +42,11 @@ import type { Collection } from "@/services/blog";
  */
 
 /** A claim the project makes, and the reason behind it. The part worth reading. */
+export type ProjectStep = { when: string; what: string };
+
 export type ProjectDecision = {
+  /** Product or engineering; untagged keeps the general heading. */
+  kind?: "product" | "engineering";
   /** The claim, stated flatly. One line. */
   title: string;
   /** Why it was made, and what it cost. Full sentences. */
@@ -134,6 +138,10 @@ export type Project = {
   role?: string;
   /** What is true now that was not. Only ever facts he can point at. */
   outcome?: string;
+  solution?: string;
+  differentiation?: string;
+  /** How it grew, oldest first. */
+  evolution?: ProjectStep[];
   /** Decisions worth defending, with the reasoning. Shown in full on the detail page. */
   decisions?: ProjectDecision[];
   /** Ascending. Under 20 is featured; everything else is the archive. */

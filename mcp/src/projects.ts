@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { PortfolioApi } from "./api.js";
 import { diffFields } from "./diff.js";
-import { englishWarnings } from "./language.js";
+import { englishWarnings, untranslated } from "./language.js";
 import { dryRun, fail, json, previewRev, revOf, safe, stale, type ToolAccess } from "./tools.js";
 
 /*
@@ -15,12 +15,17 @@ import { dryRun, fail, json, previewRev, revOf, safe, stale, type ToolAccess } f
 
 type Text = { en: string; he?: string; heSrc?: string };
 type Link = { label: Text | string; url: string };
-type Decision = { title: Text; body: Text };
-type Project = Record<string, unknown> & { slug: string; highlights?: Text[]; links?: Link[]; decisions?: Decision[] };
+type Decision = { title: Text; body: Text; kind?: "product" | "engineering" };
+type Step = { when: string; what: Text };
+type Claim = { text: string; status: "validated" | "hypothesis"; about: string; source: string | null; checkedAt: string | null };
+type Project = Record<string, unknown> & { slug: string; highlights?: Text[]; links?: Link[]; decisions?: Decision[]; evolution?: Step[]; claims?: Claim[] };
 type ProjectsView = { _rev: string | null; published: { items: Project[] }; draft: { items: Project[] } | null };
 
-const TEXT_FIELDS = ["fact", "description", "status", "problem", "role", "outcome", "storyLine"] as const;
-const FIELDS = [...TEXT_FIELDS, "highlights", "decisions", "links"] as const;
+const TEXT_FIELDS = ["fact", "description", "status", "problem", "solution", "differentiation", "role", "outcome", "storyLine"] as const;
+const FIELDS = [...TEXT_FIELDS, "highlights", "evolution", "decisions", "links", "claims"] as const;
+/* A claim older than this wants checking again. */
+const STALE_AFTER_DAYS = 180;
+const url = z.string().url().max(500).regex(/^(https?:\/\/|mailto:)/i);
 
 const english = (max: number) => z.string().trim().min(1).max(max);
 
@@ -54,8 +59,10 @@ function hebrewIn(value: unknown, out: string[] = []): string[] {
 
 type Patch = Partial<Record<(typeof TEXT_FIELDS)[number], string | null>> & {
   highlights?: string[];
-  decisions?: { title: string; body: string }[];
+  decisions?: { title: string; body: string; kind?: Decision["kind"] }[];
   links?: { label: string; url: string }[];
+  evolution?: { when: string; what: string }[];
+  claims?: (Pick<Claim, "text" | "status"> & Partial<Claim>)[];
 };
 
 function patched(project: Project, patch: Patch): Project {
@@ -69,8 +76,16 @@ function patched(project: Project, patch: Patch): Project {
     const was = project.decisions ?? [];
     const titles = carry(was.map((d) => d.title), patch.decisions.map((d) => d.title));
     const bodies = carry(was.map((d) => d.body), patch.decisions.map((d) => d.body));
-    out.decisions = titles.map((title, i) => ({ title, body: bodies[i] }));
+    out.decisions = titles.map((title, i) => {
+      const kind = patch.decisions![i].kind ?? was.find((d) => d.title.en === title.en)?.kind;
+      return { title, body: bodies[i], ...(kind ? { kind } : {}) };
+    });
   }
+  if (patch.evolution) {
+    const whats = carry((project.evolution ?? []).map((s) => s.what), patch.evolution.map((s) => s.what));
+    out.evolution = patch.evolution.map((s, i) => ({ when: s.when, what: whats[i] }));
+  }
+  if (patch.claims) out.claims = patch.claims.map((c) => ({ about: "other", source: null, checkedAt: null, ...c }));
   if (patch.links) {
     const labels = carry((project.links ?? []).map((l) => asText(l.label)), patch.links.map((l) => l.label));
     out.links = patch.links.map((l, i) => ({ label: labels[i], url: l.url }));
@@ -105,6 +120,45 @@ export function registerProjectTools(server: McpServer, api: PortfolioApi, acces
     }),
   );
 
+  server.registerTool(
+    "check_project",
+    {
+      title: "Check one project before or after publishing",
+      description:
+        "For one project: the fields still unpublished (or, after a publish, not yet served), the text with no Hebrew, and the " +
+        "claims that are unverified, without a source, or not checked for six months. Reads only.",
+      inputSchema: z.strictObject({ slug: z.string().min(1).max(120) }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    safe(async ({ slug }: { slug: string }) => {
+      const v = await load();
+      const { items, index, missing } = find(v, slug);
+      if (missing) return missing;
+      const project = items[index];
+      const served = (await api.get<{ content: { items: Project[] } }>("/api/content/projects")).content.items.find((p) => p.slug === slug);
+      const live = v.published.items.find((p) => p.slug === slug);
+      /* What the public API serves carries no claims and no fingerprints. */
+      const plain = (value: unknown) => JSON.stringify(value ?? null, (k, x) => (k === "heSrc" ? undefined : x));
+      const empty = (value: unknown) => plain(Array.isArray(value) && !value.length ? null : value);
+      const unpublished = FIELDS.filter((f) => empty(project[f]) !== empty(live?.[f]));
+      const notServed = FIELDS.filter((f) => f !== "claims" && empty(live?.[f]) !== empty(served?.[f]));
+      const claims = project.claims ?? [];
+      const before = new Date(Date.now() - STALE_AFTER_DAYS * 86_400_000).toISOString().slice(0, 10);
+      const names = (keep: (c: Claim) => boolean) => claims.filter(keep).map((c) => c.text);
+      return json({
+        slug,
+        unpublished,
+        notServed,
+        missingHebrew: untranslated(project, "").map((p) => p.slice(1)),
+        claims: {
+          unverified: names((c) => c.status === "hypothesis"),
+          withoutSource: names((c) => c.status === "validated" && !c.source),
+          stale: names((c) => c.status === "validated" && (!c.checkedAt || c.checkedAt < before)),
+        },
+      });
+    }),
+  );
+
   if (access !== "write") return;
 
   server.registerTool(
@@ -113,7 +167,7 @@ export function registerProjectTools(server: McpServer, api: PortfolioApi, acces
       title: "Edit one project's English (draft)",
       description:
         "Changes the named English fields of one project and leaves the rest. Saved as a DRAFT of the projects document: " +
-        "publish_content (key projects) makes it live. highlights, decisions and links replace their whole list; Hebrew stays " +
+        "publish_content (key projects) makes it live. highlights, evolution, decisions, links and claims replace their whole list; Hebrew stays " +
         "with an English line that is kept or edited in place, and `droppedHebrew` names what would be lost. Write Hebrew with " +
         "put_translation. dryRun defaults to true and returns the diff and `rev`; applying needs that `rev`.",
       inputSchema: z.strictObject({
@@ -125,10 +179,26 @@ export function registerProjectTools(server: McpServer, api: PortfolioApi, acces
         role: english(1500).nullable().optional(),
         outcome: english(1500).nullable().optional(),
         storyLine: english(240).optional(),
+        solution: english(1500).nullable().optional(),
+        differentiation: english(1500).nullable().optional().describe("What sets it apart"),
         highlights: z.array(english(240)).max(8).optional(),
-        decisions: z.array(z.strictObject({ title: english(240), body: english(2000) })).max(8).optional(),
+        evolution: z.array(z.strictObject({ when: english(24), what: english(240) })).max(8).optional().describe("How it grew, oldest first"),
+        decisions: z.array(z.strictObject({ title: english(240), body: english(2000), kind: z.enum(["product", "engineering"]).optional() })).max(8).optional(),
+        claims: z
+          .array(
+            z.strictObject({
+              text: english(240),
+              status: z.enum(["validated", "hypothesis"]),
+              about: z.enum(["release", "store", "installs", "adoption", "other"]).optional(),
+              source: url.nullable().optional(),
+              checkedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+            }),
+          )
+          .max(20)
+          .optional()
+          .describe("The owner's evidence notes, never public"),
         links: z
-          .array(z.strictObject({ label: english(60), url: z.string().url().max(500).regex(/^(https?:\/\/|mailto:)/i) }))
+          .array(z.strictObject({ label: english(60), url }))
           .max(8)
           .optional(),
         rev: previewRev,

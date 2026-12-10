@@ -36,6 +36,7 @@ export const VERSION = "0.1.0";
 export const PUBLIC_TOOLS = ["list_posts", "get_post", "list_tags", "list_areas", "get_area", "list_activity"] as const;
 /* Admin tools that only read: an `access: "read"` session gets these. */
 export const ADMIN_READ_TOOLS = [
+  "check_project",
   "admin_list_posts",
   "admin_get_post",
   "admin_list_areas",
@@ -51,6 +52,7 @@ export const ADMIN_READ_TOOLS = [
   "list_revisions",
 ] as const;
 export const ADMIN_TOOLS = [
+  "check_project",
   "list_media",
   "admin_list_posts",
   "admin_get_post",

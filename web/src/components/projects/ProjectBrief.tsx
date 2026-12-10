@@ -1,8 +1,9 @@
 import type { ProjectEntry } from "@/hooks/useProjects";
 import Written from "@/components/motion/Written";
+import { useProjectWords } from "@/i18n/pages";
 
 /*
- * The three questions a project page has to answer.
+ * The questions a project page has to answer.
  *
  * Before this, a detail page held strictly less than the card that linked to
  * it: a status line, a title, a two-word tagline, one sentence, a screenshot
@@ -10,17 +11,19 @@ import Written from "@/components/motion/Written";
  * before, who did the work, what came of it — was either on the landing page
  * or nowhere, so clicking through cost the reader something.
  *
- * Each of the three is independently optional, and absent means absent: no
+ * Each is independently optional, and absent means absent: no
  * label, no rule, no blank row. That is not defensive coding, it is the point.
  * Only the two projects with a written record of their own — a README, a
  * changelog — can fill these honestly, and the four earlier ones get a shorter
  * page rather than a padded one.
  */
 export default function ProjectBrief({ entry, className = "" }: { entry: ProjectEntry; className?: string }) {
+  const w = useProjectWords();
   const rows: [string, string][] = [];
-  if (entry.problem) rows.push(["The problem", entry.problem]);
-  if (entry.role) rows.push(["My part in it", entry.role]);
-  if (entry.outcome) rows.push(["What came of it", entry.outcome]);
+  for (const key of ["problem", "solution", "differentiation", "role", "outcome"] as const) {
+    const body = entry[key];
+    if (body) rows.push([w[key], body]);
+  }
   if (rows.length === 0) return null;
 
   return (

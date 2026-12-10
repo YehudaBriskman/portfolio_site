@@ -19,22 +19,27 @@ import { useProjectWords } from "@/i18n/pages";
  */
 export default function ProjectDecisions({
   decisions,
+  kind,
   className = "",
 }: {
   decisions: ProjectDecision[];
+  /** Shows only the decisions of this kind; absent, the untagged ones. */
+  kind?: ProjectDecision["kind"];
   className?: string;
 }) {
   const w = useProjectWords();
-  if (decisions.length === 0) return null;
+  const shown = decisions.filter((d) => d.kind === kind);
+  if (shown.length === 0) return null;
+  const id = kind ? `decisions-${kind}-heading` : "decisions-heading";
 
   return (
-    <section className={className} aria-labelledby="decisions-heading">
-      <h2 id="decisions-heading" className="display-tight inline-flex items-center gap-2 text-2xl sm:text-3xl">
+    <section className={className} aria-labelledby={id}>
+      <h2 id={id} className="display-tight inline-flex items-center gap-2 text-2xl sm:text-3xl">
         <Ring size={12} />
-        {w.decisions}
+        {kind === "product" ? w.productDecisions : kind === "engineering" ? w.engineeringDecisions : w.decisions}
       </h2>
       <ol className="mt-6 divide-y divide-edge border-y border-edge">
-        {decisions.map((d, i) => (
+        {shown.map((d, i) => (
           <li key={d.title} className="py-6 sm:grid sm:grid-cols-[minmax(0,2.5rem)_minmax(0,1fr)] sm:gap-6">
             {/* The ordinal in the circle motif (#251), drawn round it by
                 scroll; the figure itself is there from the first frame. */}

@@ -1035,10 +1035,14 @@ function projectHtml(v: ProjectView, others: ProjectView[], notes: { area: Colle
   if (v.line) parts.push(`<p>${en(v.line, lang)}</p>`);
   if (v.description) parts.push(`<p>${en(v.description, lang)}</p>`);
   if (e) {
-    for (const t of [e.problem, e.role, e.outcome]) if (t) parts.push(`<p>${tx(t, lang)}</p>`);
+    for (const t of [e.problem, e.solution, e.differentiation, e.role, e.outcome]) if (t) parts.push(`<p>${tx(t, lang)}</p>`);
+    if (e.evolution.length)
+      parts.push(`<h2>${escapeHtml(w.evolution)}</h2><ul>${e.evolution.map((s) => `<li>${en(s.when, lang)}: ${tx(s.what, lang)}</li>`).join("")}</ul>`);
     if (e.highlights.length) parts.push(`<h2>${escapeHtml(w.worthKnowing)}</h2><ul>${e.highlights.map((h) => `<li>${tx(h, lang)}</li>`).join("")}</ul>`);
-    if (e.decisions.length)
-      parts.push(`<h2>${escapeHtml(w.decisions)}</h2>${e.decisions.map((d) => `<h3>${tx(d.title, lang)}</h3><p>${tx(d.body, lang)}</p>`).join("")}`);
+    for (const [kind, heading] of [["product", w.productDecisions], ["engineering", w.engineeringDecisions], [undefined, w.decisions]] as const) {
+      const rows = e.decisions.filter((d) => d.kind === kind);
+      if (rows.length) parts.push(`<h2>${escapeHtml(heading)}</h2>${rows.map((d) => `<h3>${tx(d.title, lang)}</h3><p>${tx(d.body, lang)}</p>`).join("")}`);
+    }
     if (e.tech.length) parts.push(`<h2>${escapeHtml(w.builtWith)}</h2><ul>${e.tech.map((t) => `<li>${en(t, lang)}</li>`).join("")}</ul>`);
     const links: { label: Text; url: string }[] = [
       ...(e.link ? [{ label: { en: e.linkLabel ?? e.link }, url: e.link }] : []),

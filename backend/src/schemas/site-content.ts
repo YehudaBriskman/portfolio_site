@@ -110,6 +110,24 @@ const Byte = z.number().int().min(0, "0 to 255").max(255, "0 to 255");
 
 export const FIELD_KINDS = ["state", "tech", "where", "when", "count"] as const;
 
+/* Which heading a decision sits under; untagged ones keep the general one (#951). */
+export const DECISION_KINDS = ["product", "engineering"] as const;
+export const CLAIM_STATUSES = ["validated", "hypothesis"] as const;
+/* A release is not a store publication, and installs are not adoption (#952). */
+export const CLAIM_SUBJECTS = ["release", "store", "installs", "adoption", "other"] as const;
+
+/*
+ * A claim the project makes, with where it was checked. The owner's notes:
+ * `publishedBundle` empties the list, so no public response carries one.
+ */
+export const ClaimSchema = z.object({
+  text: z.string().trim().min(1, "The claim is required").max(240),
+  status: z.enum(CLAIM_STATUSES),
+  about: z.enum(CLAIM_SUBJECTS).default("other"),
+  source: Url.nullable().default(null),
+  checkedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "A date, YYYY-MM-DD").nullable().default(null),
+});
+
 export const ProjectSchema = z.object({
   /** Must match the area slug, or the area's notes will not attach. */
   slug: SlugSchema,
@@ -144,7 +162,14 @@ export const ProjectSchema = z.object({
   problem: text(1500).nullable().default(null),
   role: text(1500).nullable().default(null),
   outcome: text(1500).nullable().default(null),
-  decisions: z.array(z.object({ title: text(240), body: text(2000) })).max(8).default([]),
+  decisions: z.array(z.object({ title: text(240), body: text(2000), kind: z.enum(DECISION_KINDS).optional() })).max(8).default([]),
+  /** How it answers the problem, and what sets it apart. */
+  solution: text(1500).nullable().default(null),
+  differentiation: text(1500).nullable().default(null),
+  /** How it grew, oldest first. Releases themselves are GitHub's to list. */
+  evolution: z.array(z.object({ when: z.string().trim().min(1, "When is required").max(24), what: text(240) })).max(8).default([]),
+  /** Admin only. */
+  claims: z.array(ClaimSchema).max(20).default([]),
   /** Ascending. Under 20 is featured; everything else is the archive. */
   order: z.number().int().min(0).max(999),
   /** The one sentence /story adds after the project's fact. */
