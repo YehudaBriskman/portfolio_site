@@ -48,7 +48,6 @@ All in this repository. There is no separate MCP service or store.
 | Wrong-language text is not detected | #950 |
 | One `description` / `problem` / `role` / `outcome` per project; no vision, differentiation, evolution or release-note fields | #951 |
 | Nothing records the source or date of a claim, or checks links and rendered pages after a publish | #952 |
-| No scheduled freshness audit | #953 |
 
 ## Fixed while auditing
 

@@ -1,0 +1,51 @@
+# What on the public site has gone stale or broken (#953)?
+#
+# Reads the site and GitHub and writes nothing to either. The only write is
+# this repository's one "Portfolio freshness audit" issue: rewritten while
+# there is something to report, closed when there is not. Nothing here edits
+# or publishes content.
+name: Portfolio audit
+
+on:
+  schedule:
+    # Mondays 06:00 UTC.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Build
+        run: cd mcp && npm ci && npm run build
+      - name: Audit
+        run: node mcp/dist/audit.js > "$RUNNER_TEMP/report.md"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Portfolio freshness audit
+        run: |
+          set -euo pipefail
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --author "app/github-actions" \
+            --search "\"$TITLE\" in:title" --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ ! -s "$RUNNER_TEMP/report.md" ]; then
+            [ -z "$number" ] || gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Nothing left to report."
+          elif [ -n "$number" ]; then
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/report.md"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/report.md"
+          fi
