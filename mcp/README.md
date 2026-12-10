@@ -68,6 +68,9 @@ works out the change and returns a field-by-field diff (a post body as a line
 diff), and writes nothing. Call again with `dryRun: false` to apply. A delete
 also needs `confirm: true`; without it the call refuses and nothing changes.
 
+Applying also needs the **`rev`** the dry run returned. If the item changed in
+between, the call is refused and writes nothing: run the dry run again.
+
 `lang: "he"` on `list_posts` and `get_post` returns each post with its
 published Hebrew in place, English where a field has none, and
 `fallback: true` with the English fields named. The glossary the site writes
