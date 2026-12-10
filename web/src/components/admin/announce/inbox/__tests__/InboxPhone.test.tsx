@@ -18,6 +18,9 @@ import "../../words";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
+/* Relative to the run: the row prints "N days ago", which a fixed date outgrows. */
+const RECENT = new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString();
+
 const ev = (n: number, o: Partial<AnnounceSummary> = {}): AnnounceSummary => ({
   id: `announce:post:p${n}:1`,
   kind: "post",
@@ -25,8 +28,8 @@ const ev = (n: number, o: Partial<AnnounceSummary> = {}): AnnounceSummary => ({
   title: `Post number ${n}`,
   url: `https://site.example.test/blog/p${n}`,
   langs: ["en", "he"],
-  createdAt: "2026-11-01T10:00:00Z",
-  readAt: "2026-11-01T11:00:00Z",
+  createdAt: RECENT,
+  readAt: RECENT,
   done: {},
   dismissed: null,
   ...o,
