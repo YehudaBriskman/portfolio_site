@@ -11,7 +11,7 @@ const SRC = path.resolve(__dirname, "../../../mcp/src");
 const DEST = path.resolve(__dirname, "shared");
 
 describe("src/mcp/shared is in sync with mcp/src", () => {
-  it.each(["api.ts", "diff.ts", "tools.ts"])("%s", (f) => {
+  it.each(["api.ts", "diff.ts", "projects.ts", "tools.ts"])("%s", (f) => {
     const banner = `// GENERATED from mcp/src/${f} by mcp/scripts/sync-shared.mjs. Edit that file and rerun the script.\n`;
     const want = banner + fs.readFileSync(path.join(SRC, f), "utf8");
     const have = fs.readFileSync(path.join(DEST, f), "utf8");

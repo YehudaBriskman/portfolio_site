@@ -281,7 +281,7 @@ const toolNames = async (app: ReturnType<typeof createApp>, path: string, token?
 };
 
 const PUBLIC = ["get_area", "get_post", "list_activity", "list_areas", "list_posts", "list_tags"];
-const ADMIN_READ = ["admin_get_post", "admin_list_areas", "admin_list_posts", "get_content", "get_settings", "get_translation", "list_content", "list_media", "list_translations", "read_audit_log"];
+const ADMIN_READ = ["admin_get_post", "admin_list_areas", "admin_list_posts", "get_content", "get_project", "get_settings", "get_translation", "list_content", "list_media", "list_translations", "read_audit_log"];
 
 /* ---------------------------------------------------------------- tests -- */
 
@@ -932,5 +932,90 @@ describe("content tool examples (#947)", () => {
     expect(examples.length).toBeGreaterThan(3);
     const docs = (["projects", "story", "site-copy"] as const).map((k) => seedFor(k));
     expect(examples.filter((path) => docs.every((d) => getPath(d, path) === undefined))).toEqual([]);
+  });
+});
+
+describe("project tools (#948)", () => {
+  async function session(write = true) {
+    const app = createApp();
+    const t = await tokensFor(app, { write });
+    const raw = async (name: string, args: Record<string, unknown>) => {
+      const res = await rpc(app, "/mcp", "tools/call", { name, arguments: args }, t.access_token);
+      return { isError: !!res.body.result?.isError, text: String(res.body.result?.content[0].text ?? JSON.stringify(res.body)) };
+    };
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const r = await raw(name, args);
+      expect(r.isError, r.text).toBe(false);
+      return JSON.parse(r.text);
+    };
+    return { app, token: t.access_token, call, raw };
+  }
+  type Item = Record<string, any>;
+  const draftOf = (slug: string) => ((store.get("content:projects") as any)?.draft?.items as Item[] | undefined)?.find((p) => p.slug === slug);
+
+  it("is read-only for a read grant: get_project, no patch_project", async () => {
+    const { app, token } = await session(false);
+    const names = await toolNames(app, "/mcp", token);
+    expect(names).toContain("get_project");
+    expect(names).not.toContain("patch_project");
+  });
+
+  it.each(["windom", "bothy"])("reads %s by slug and patches only what is named", async (slug) => {
+    const { call } = await session();
+    const before = (await call("get_project", { slug })).project as Item;
+    const dry = await call("patch_project", { slug, fact: "A new fact" });
+    expect(dry).toMatchObject({ dryRun: true, target: `project:${slug}` });
+    expect(dry.changes).toEqual([{ field: "fact", before: before.fact, after: { ...before.fact, en: "A new fact" } }]);
+    expect(store.get("content:projects")).toBeUndefined();
+
+    await call("patch_project", { slug, fact: "A new fact", rev: dry.rev, dryRun: false });
+    const after = draftOf(slug)!;
+    expect(after.fact).toMatchObject({ en: "A new fact", he: before.fact.he });
+    expect(after.description).toMatchObject({ en: before.description.en, he: before.description.he });
+    expect(after.title).toBe(before.title);
+  });
+
+  it("applies only on the revision the preview read", async () => {
+    const { call, raw } = await session();
+    const dry = await call("patch_project", { slug: "windom", fact: "One" });
+    const missing = await raw("patch_project", { slug: "windom", fact: "One", dryRun: false });
+    expect(missing).toMatchObject({ isError: true, text: expect.stringContaining("rev") });
+
+    await call("patch_project", { slug: "bothy", fact: "Someone else", rev: dry.rev, dryRun: false });
+    const stale = await raw("patch_project", { slug: "windom", fact: "One", rev: dry.rev, dryRun: false });
+    expect(stale).toMatchObject({ isError: true, text: expect.stringContaining("changed since") });
+    expect(draftOf("windom")!.fact.en).not.toBe("One");
+  });
+
+  it("keeps Hebrew with its English when list items move, and names what is dropped", async () => {
+    const { call } = await session();
+    const before = (await call("get_project", { slug: "windom" })).project as Item;
+    const [first, second] = before.highlights as Item[];
+    const label = before.links[0].label.en as string;
+    const dry = await call("patch_project", {
+      slug: "windom",
+      highlights: [second.en, first.en],
+      links: [{ label, url: "https://example.com/new" }],
+    });
+    await call("patch_project", {
+      slug: "windom",
+      highlights: [second.en, first.en],
+      links: [{ label, url: "https://example.com/new" }],
+      rev: dry.rev,
+      dryRun: false,
+    });
+    const after = draftOf("windom")!;
+    expect(after.highlights.map((h: Item) => h.he)).toEqual([second.he, first.he]);
+    expect(after.links).toMatchObject([{ label: { en: label }, url: "https://example.com/new" }]);
+    const dropped = (before.highlights as Item[]).slice(2).map((h) => h.he).filter(Boolean);
+    expect(dry.droppedHebrew ?? []).toEqual(dropped);
+  });
+
+  it("refuses a field it does not know, and a slug that is not a project", async () => {
+    const { raw } = await session();
+    const typo = await raw("patch_project", { slug: "windom", facts: "x" });
+    expect(typo).toMatchObject({ isError: true, text: expect.stringContaining("facts") });
+    const unknown = await raw("patch_project", { slug: "nothing-here", fact: "x" });
+    expect(unknown).toMatchObject({ isError: true, text: expect.stringContaining("windom") });
   });
 });

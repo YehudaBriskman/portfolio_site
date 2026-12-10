@@ -42,8 +42,7 @@ All in this repository. There is no separate MCP service or store.
 
 | Gap | Issue |
 |---|---|
-| A project is addressed only by list position inside the whole `projects` document; no typed read or patch by slug | #948 |
-| No write takes the revision the dry run was made against. Each apply re-reads, so a change in between is overwritten, and `publish_content` / `publish_post` can put live a draft nobody previewed | #948 (project tools), #949 (the rest) |
+| No write takes the revision the dry run was made against. Each apply re-reads, so a change in between is overwritten, and `publish_content` / `publish_post` can put live a draft nobody previewed | #949 (`patch_project` does since #948) |
 | `save_content_draft` has no server-side dry run: a misspelled key shows as a change, and the schema then drops it silently | #949 |
 | Content documents and posts keep no published history, so a publish cannot be rolled back | #949 |
 | The glossary is a resource only; clients that do not read MCP resources never see it | #950 |
