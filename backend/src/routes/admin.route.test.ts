@@ -76,6 +76,10 @@ function storedCollection(slug: string, repo: unknown = null) {
 
 const notFound = () => new CouchError(404, "couch 404");
 
+/* A publish keeps the version it replaces (#949), as the audit log does: both append. */
+beforeEach(() => {
+  vi.spyOn(couch, "append").mockResolvedValue({ ok: true });
+});
 afterEach(() => vi.restoreAllMocks());
 
 describe("the admin gate", () => {

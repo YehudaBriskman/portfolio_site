@@ -46,6 +46,10 @@ const post = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/* A publish keeps the version it replaces (#949), as the audit log does: both append. */
+beforeEach(() => {
+  vi.spyOn(couch, "append").mockResolvedValue({ ok: true });
+});
 afterEach(() => vi.restoreAllMocks());
 
 describe("link schemes", () => {

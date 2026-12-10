@@ -118,7 +118,10 @@ function fakeCouch() {
   });
   vi.spyOn(couch, "find").mockImplementation(async (q: unknown) => {
     const { selector, limit } = q as { selector: Record<string, unknown>; limit?: number };
-    return { docs: [...store.values()].filter((d) => matches(d, selector)).slice(0, limit ?? 25).map(clone) } as never;
+    const { sort } = q as { sort?: unknown };
+    const docs = [...store.values()].filter((d) => matches(d, selector));
+    if (sort) docs.sort((x, y) => (String(x._id) < String(y._id) ? 1 : -1));
+    return { docs: docs.slice(0, limit ?? 25).map(clone) } as never;
   });
 }
 
@@ -282,7 +285,7 @@ const toolNames = async (app: ReturnType<typeof createApp>, path: string, token?
 };
 
 const PUBLIC = ["get_area", "get_post", "list_activity", "list_areas", "list_posts", "list_tags"];
-const ADMIN_READ = ["admin_get_post", "admin_list_areas", "admin_list_posts", "get_content", "get_project", "get_settings", "get_translation", "list_content", "list_media", "list_translations", "read_audit_log"];
+const ADMIN_READ = ["admin_get_post", "admin_list_areas", "admin_list_posts", "get_content", "get_project", "get_settings", "get_translation", "list_content", "list_media", "list_revisions", "list_translations", "read_audit_log"];
 
 /* ---------------------------------------------------------------- tests -- */
 
@@ -1061,5 +1064,63 @@ describe("writes need the preview's rev (#949)", () => {
     const real = await call(name, { ...args, dryRun: false, rev });
     expect(real.isError, real.text).toBe(false);
     expect(documents()).not.toBe(before);
+  });
+});
+
+describe("published history and the content check (#949)", () => {
+  async function session() {
+    const app = createApp();
+    const t = await tokensFor(app, { write: true });
+    const raw = async (name: string, args: Record<string, unknown>) => {
+      const res = await rpc(app, "/mcp", "tools/call", { name, arguments: args }, t.access_token);
+      return { isError: !!res.body.result?.isError, text: String(res.body.result?.content[0].text ?? JSON.stringify(res.body)) };
+    };
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const r = await raw(name, args);
+      expect(r.isError, r.text).toBe(false);
+      return JSON.parse(r.text);
+    };
+    const apply = async (name: string, args: Record<string, unknown>) => call(name, { ...args, dryRun: false, rev: (await call(name, args)).rev });
+    return { raw, call, apply };
+  }
+  const doc = (id: string) => store.get(id) as Record<string, any>;
+
+  it("keeps the version a content publish replaces, and restores it as a draft", async () => {
+    const { call, apply } = await session();
+    await apply("save_content_draft", { key: "projects", set: { "items.0.title": "Second" } });
+    await apply("publish_content", { key: "projects" });
+    const first = (await call("list_revisions", { type: "content", id: "projects" })).items;
+    expect(first).toHaveLength(1);
+
+    const dry = await call("restore_revision", { revision: first[0].id });
+    expect(JSON.stringify(dry.changes)).toContain("Second");
+    await apply("restore_revision", { revision: first[0].id });
+    expect(doc("content:projects").published.items[0].title).toBe("Second");
+    expect(doc("content:projects").draft.items[0].title).toBe("WindoM");
+
+    await apply("publish_content", { key: "projects" });
+    expect(doc("content:projects").published.items[0].title).toBe("WindoM");
+    expect((await call("list_revisions", { type: "content", id: "projects" })).items).toHaveLength(2);
+  });
+
+  it("keeps the live note a post publish replaces, and restores it as a draft", async () => {
+    const { call, apply } = await session();
+    await apply("publish_post", { slug: "hello" });
+    expect((await call("list_revisions", { type: "post", id: "hello" })).items).toEqual([]);
+
+    await apply("save_post_draft", { slug: "hello", body: "second" });
+    await apply("publish_post", { slug: "hello" });
+    const [was] = (await call("list_revisions", { type: "post", id: "hello" })).items;
+    await apply("restore_revision", { revision: was.id });
+    expect(doc("post:hello")).toMatchObject({ body: "second", draft: { body: "b" } });
+  });
+
+  it("refuses a content key the document does not have, before and at apply", async () => {
+    const { raw, call } = await session();
+    const typo = { key: "projects", set: { "items.0.titel": "x" } };
+    expect(await raw("save_content_draft", typo)).toMatchObject({ isError: true, text: expect.stringContaining("items.0.titel") });
+    const dry = await call("save_content_draft", { key: "projects", set: { "items.0.title": "ok" } });
+    expect(await raw("save_content_draft", { ...typo, dryRun: false, rev: dry.rev })).toMatchObject({ isError: true });
+    expect(store.get("content:projects")).toBeUndefined();
   });
 });

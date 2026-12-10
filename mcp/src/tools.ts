@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ApiError, type PortfolioApi } from "./api.js";
 import { diffFields, lineDiff } from "./diff.js";
 import { registerProjectTools } from "./projects.js";
+import { registerRevisionTools } from "./revisions.js";
 
 /*
  * Shared by both transports: stdio (src/server.ts, a ptk_ token over HTTP)
@@ -45,6 +46,7 @@ export const ADMIN_READ_TOOLS = [
   "list_media",
   "list_translations",
   "get_translation",
+  "list_revisions",
 ] as const;
 export const ADMIN_TOOLS = [
   "list_media",
@@ -75,6 +77,8 @@ export const ADMIN_TOOLS = [
   "get_translation",
   "put_translation",
   "ack_translation",
+  "list_revisions",
+  "restore_revision",
 ] as const;
 
 /* The keys of the site's editable content documents, as backend/src/schemas/site-content.ts. */
@@ -121,7 +125,7 @@ const itemId = z
   .regex(/^[A-Za-z0-9][A-Za-z0-9_:-]*(?:\.[A-Za-z0-9_:-]+)*$/, "letters, digits, dashes, colons and inner dots only")
   .describe("The item's id, as list_translations gives it (a slug, `start`, `role:<id>`, `hero`…)");
 
-type AdminPost = {
+export type AdminPost = {
   _rev?: string;
   slug: string;
   title: string;
@@ -175,7 +179,7 @@ const POST_FIELDS = [
   "featured",
 ] as const;
 /* What the draft and publish routes take: the whole content, SEO and Hebrew included. */
-const CONTENT_FIELDS = [...POST_FIELDS.filter((f) => f !== "status"), "seo", "he"] as const;
+export const CONTENT_FIELDS = [...POST_FIELDS.filter((f) => f !== "status"), "seo", "he"] as const;
 /* What PUT /api/admin/collections/:slug accepts. */
 const AREA_FIELDS = [
   "title",
@@ -210,7 +214,7 @@ export type MediaItem = {
 
 /* What an edit of a note starts from, and what a publish puts live: its
    pending draft when there is one, else the note itself. */
-function pending(p: AdminPost): Record<string, unknown> {
+export function pending(p: AdminPost): Record<string, unknown> {
   return { ...pick((p.draft ?? p) as Record<string, unknown>, CONTENT_FIELDS), publishedAt: p.draft?.publishedAt ?? p.publishedAt };
 }
 
@@ -754,6 +758,7 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
   );
 
   registerProjectTools(server, api, access);
+  registerRevisionTools(server, api, access);
 
   if (access === "read") return;
 
@@ -1026,7 +1031,7 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
         "Edits a content document (projects, story, site-copy) as a DRAFT: nothing is live until publish_content. " +
         "`set` is { dotted.path: value }, applied in order to the current draft (or the published version if there is none): " +
         "`items.0.title`, `items.0.links.0.url` in projects ({ items }); `roles.0.lines.0.en` in story ({ start, roles, layouts, images, interludes }). " +
-        "A key the document does not have is dropped by the server, so read the part first. Text that has a Hebrew is { en, he }: set " +
+        "A key the document does not have is refused. Text that has a Hebrew is { en, he }: set " +
         "`....title.en` or the whole object. The index one past the end of a list appends. Or pass `data` to replace the whole document. " +
         "The server validates the result and says which fields are wrong. dryRun defaults to true and returns the changes.",
       inputSchema: {
@@ -1053,6 +1058,11 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
         next = data;
         changes = JSON.stringify(base) === JSON.stringify(data) ? [] : [{ field: key, lines: lineDiff(pretty(base), pretty(data)) }];
       }
+      /* The server drops a key the document does not have: say so rather than report a change. */
+      const { ignored } = await api.adminSend<{ ignored: string[] }>("POST", `/api/admin/content/${key}/check`, { data: next });
+      const paths = Object.keys(set ?? {});
+      const mine = set ? ignored.filter((i) => paths.some((p) => `${i}.`.startsWith(`${p}.`) || `${p}.`.startsWith(`${i}.`))) : ignored;
+      if (mine.length) return fail(`Not part of ${key}: ${mine.join(", ")}. Nothing was written.`);
       const target = `content:${key}`;
       const out = { dryRun, action: "save_content_draft", target, exists: v.exists, changes };
       if (dryRun) return writeResult({ ...out, changes: changes as never, rev: revOf(v) });

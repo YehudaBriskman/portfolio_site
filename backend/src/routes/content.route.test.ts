@@ -50,6 +50,8 @@ beforeEach(() => {
     if (!doc) throw new CouchError(404, "couch 404");
     return structuredClone(doc) as T;
   });
+  /* A publish keeps the version it replaces (#949), as the audit log does: both append. */
+  vi.spyOn(couch, "append").mockResolvedValue({ ok: true });
   vi.spyOn(couch, "put").mockImplementation(async <T>(id: string, body: unknown) => {
     const doc = body as ContentDoc;
     const existing = store.get(id);

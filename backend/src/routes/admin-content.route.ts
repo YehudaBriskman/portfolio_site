@@ -16,6 +16,7 @@ import {
   ProjectsContentSchema,
   type ProjectsContent,
 } from "../schemas/site-content.js";
+import { keepRevision } from "../services/revisions.js";
 import { stampItemsModified } from "../services/content-modified.js";
 import {
   contentId,
@@ -38,6 +39,7 @@ import { stampTexts } from "../schemas/i18n.js";
  *   POST   /seed             create every missing document from the seed
  *   GET    /:key             the published version and the draft, with _rev
  *   PUT    /:key/draft       save a draft (validated, not published)
+ *   POST   /:key/check       validate without saving; names the keys a save would drop
  *   POST   /:key/publish     validate everything and publish; clears the draft
  *   DELETE /:key/draft       discard the draft
  *
@@ -191,6 +193,28 @@ function projectStamps(existing: ContentDoc | null, next: ProjectsContent, now: 
   return stampItemsModified(prev, next.items, existing?.itemMod, now);
 }
 
+/* The paths in `sent` that parsing left out: a save drops them without a word. */
+function dropped(sent: unknown, kept: unknown, path: string[] = []): string[] {
+  if (!sent || typeof sent !== "object" || !kept || typeof kept !== "object") return [];
+  return Object.entries(sent).flatMap(([k, v]) =>
+    Object.hasOwn(kept, k) ? dropped(v, (kept as Record<string, unknown>)[k], [...path, k]) : [[...path, k].join(".")],
+  );
+}
+
+router.post(
+  "/:key/check",
+  asyncHandler(async (req, res) => {
+    res.locals.noAudit = true;
+    const key = keyOf(req.params.key);
+    if (!key) return res.status(404).json({ ok: false, error: "Not Found" });
+    const body = WriteBody.safeParse(req.body);
+    if (!body.success) return res.status(400).json(invalid(toIssues(body.error)));
+    const parsed = CONTENT_SCHEMAS[key].safeParse(body.data.data);
+    if (!parsed.success) return res.status(400).json(invalid(toIssues(parsed.error)));
+    res.json({ ok: true, ignored: dropped(body.data.data, parsed.data) });
+  }),
+);
+
 router.put(
   "/:key/draft",
   asyncHandler(async (req, res) => {
@@ -222,6 +246,7 @@ router.post(
       source: "admin",
       ...(p.key === "projects" ? { itemMod: projectStamps(p.existing, p.data as ProjectsContent, now) } : {}),
     };
+    await keepRevision(doc._id, p.existing ? p.existing.published : seedFor(p.key), p.data);
     if ((await write(doc)) === "conflict") return res.status(409).json(conflict);
     res.locals.audit = { target: doc._id, before: p.existing, after: doc };
     res.json(view(p.key, doc));
