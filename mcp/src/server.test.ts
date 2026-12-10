@@ -99,6 +99,8 @@ async function connect(token: string | null, routes: Record<string, [number, unk
 const adminRoutes = (extra: Record<string, [number, unknown]> = {}) => ({
   "GET /api/admin/posts/hello": [200, { ok: true, post: POST }] as [number, unknown],
   "PUT /api/admin/posts/hello": [200, { ok: true, post: { ...POST, status: "published" } }] as [number, unknown],
+  "PUT /api/admin/posts/hello/draft": [200, { ok: true, post: POST }] as [number, unknown],
+  "POST /api/admin/posts/hello/publish": [200, { ok: true, post: { ...POST, status: "published" } }] as [number, unknown],
   "DELETE /api/admin/posts/hello": [200, { ok: true }] as [number, unknown],
   "GET /api/admin/collections": [200, { ok: true, items: [AREA] }] as [number, unknown],
   "PUT /api/admin/collections/tools": [200, { ok: true, collection: AREA }] as [number, unknown],
@@ -170,7 +172,7 @@ describe("dry-run diffs", () => {
     const r = await call("publish_post", { slug: "hello", dryRun: false });
     expect(r.json.dryRun).toBe(false);
     const [w] = api.writes();
-    expect(w).toMatchObject({ method: "PUT", path: "/api/admin/posts/hello", body: { status: "published", _rev: "3-abc", title: "Hello" } });
+    expect(w).toMatchObject({ method: "POST", path: "/api/admin/posts/hello/publish", body: { _rev: "3-abc", title: "Hello" } });
   });
 
   it("save_post_draft diffs only what changed, a body as lines, and keeps the status", async () => {
@@ -233,7 +235,7 @@ describe("auth refusals", () => {
   it("reports a 403 from a read-scoped token on a write", async () => {
     const { call } = await connect(
       TOKEN,
-      adminRoutes({ "PUT /api/admin/posts/hello": [403, { ok: false, error: "This token is read-only." }] }),
+      adminRoutes({ "POST /api/admin/posts/hello/publish": [403, { ok: false, error: "This token is read-only." }] }),
     );
     const r = await call("publish_post", { slug: "hello", dryRun: false });
     expect(r.isError).toBe(true);

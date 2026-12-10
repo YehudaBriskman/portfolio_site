@@ -50,8 +50,8 @@ optimistic lock and audit log as the admin UI.
 | Tool | What it does |
 |---|---|
 | `admin_list_posts`, `admin_get_post` | Every post, drafts included |
-| `save_post_draft` | Create a post as a draft, or update fields of one. Never changes status |
-| `publish_post` / `unpublish_post` | The only tools that change a post's status |
+| `save_post_draft` | Create a post as a draft, or update fields of one. On a published post the change waits as a draft; the live post is unchanged. Never changes status |
+| `publish_post` / `unpublish_post` | The only tools that change what the public sees of a post. `publish_post` puts the pending draft live, English and Hebrew |
 | `delete_post` | Archive a post. Needs `confirm: true` |
 | `save_area` | Create or update an area |
 | `delete_area` | Hide an area. Needs `confirm: true` |

@@ -126,6 +126,10 @@ type AdminPost = {
   featured?: number | null;
   updatedAt?: string;
   heMeta?: { bodyBase?: string | null } | null;
+  seo?: unknown;
+  he?: unknown;
+  /* An edit of a published note, waiting for a publish. */
+  draft?: (Record<string, unknown> & { publishedAt?: string | null }) | null;
 };
 
 type AdminArea = {
@@ -159,6 +163,8 @@ const POST_FIELDS = [
   "publishedAt",
   "featured",
 ] as const;
+/* What the draft and publish routes take: the whole content, SEO and Hebrew included. */
+const CONTENT_FIELDS = [...POST_FIELDS.filter((f) => f !== "status"), "seo", "he"] as const;
 /* What PUT /api/admin/collections/:slug accepts. */
 const AREA_FIELDS = [
   "title",
@@ -190,6 +196,12 @@ export type MediaItem = {
   usedBy?: { id: string; type: string; slug: string | null; field: string }[];
 };
 
+
+/* What an edit of a note starts from, and what a publish puts live: its
+   pending draft when there is one, else the note itself. */
+function pending(p: AdminPost): Record<string, unknown> {
+  return { ...pick((p.draft ?? p) as Record<string, unknown>, CONTENT_FIELDS), publishedAt: p.draft?.publishedAt ?? p.publishedAt };
+}
 
 /* ------------------------------------------------------ path editing -- */
 
@@ -458,17 +470,24 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
     return items.find((a) => a.slug === s) ?? null;
   };
 
-  /* Diff, then PUT unless dry. `proposed` is the full write body. */
-  async function putPost(action: string, current: AdminPost | null, proposed: Record<string, unknown>, dry: boolean) {
-    const target = `post:${proposed.slug}`;
-    const changes = diffFields(current ? pick(current, POST_FIELDS) : null, pick(proposed, POST_FIELDS), POST_FIELDS);
-    if (dry || (current && changes.length === 0)) {
-      return writeResult({ dryRun: dry, action, target, exists: !!current, changes, ...(dry ? {} : { note: "No change; nothing written." }) });
+  /* The one shape of a post write: diff, then call `write` unless dry or unchanged. */
+  async function writePost(
+    action: string,
+    slug: string,
+    exists: boolean,
+    changes: ReturnType<typeof diffFields>,
+    dry: boolean,
+    write: () => Promise<{ post: AdminPost }>,
+    note?: string,
+  ) {
+    const target = `post:${slug}`;
+    if (dry || (exists && changes.length === 0)) {
+      return writeResult({ dryRun: dry, action, target, exists, changes, ...(dry ? {} : { note: "No change; nothing written." }) });
     }
-    const body = { ...pick(proposed, POST_FIELDS), ...(current?._rev ? { _rev: current._rev } : {}) };
-    const res = await api.adminSend<{ post: AdminPost }>("PUT", `/api/admin/posts/${proposed.slug}`, body);
-    return writeResult({ dryRun: false, action, target, exists: !!current, changes, result: { slug: res.post.slug, status: res.post.status, updatedAt: res.post.updatedAt } });
+    const { post } = await write();
+    return writeResult({ dryRun: false, action, target, exists, changes, note, result: { slug: post.slug, status: post.status, updatedAt: post.updatedAt, hasDraft: !!post.draft } });
   }
+  const rev = (p: AdminPost | null) => (p?._rev ? { _rev: p._rev } : {});
 
   server.registerTool(
     "admin_list_posts",
@@ -787,6 +806,7 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       title: "Create or update a post (draft)",
       description:
         "Creates a new post as a draft, or updates fields of an existing one. Omitted fields keep their current value. " +
+        "On a published post the change is held as a draft: the live post is unchanged until publish_post. " +
         "Never changes status: use publish_post / unpublish_post. dryRun defaults to true and returns the diff.",
       inputSchema: {
         slug,
@@ -808,32 +828,63 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       if (!current && !fields.title) return fail("A new post needs a title.");
       const defined = Object.fromEntries(Object.entries({ ...fields, collection: area }).filter(([, v]) => v !== undefined));
       const base: Record<string, unknown> = current
-        ? pick(current, POST_FIELDS)
+        ? pending(current)
         : { subtitle: null, excerpt: "", body: "", tags: [], collection: "site", coverImage: null, links: [], publishedAt: null, featured: null };
-      const proposed = { ...base, ...defined, slug, status: current?.status ?? "draft" };
-      return putPost(current ? "update_post" : "create_post_draft", current, proposed, dryRun);
+      const content = { ...base, ...defined };
+      const status = current?.status ?? "draft";
+      const changes = diffFields(current ? { ...base, status } : null, { ...content, status }, POST_FIELDS);
+      return writePost(
+        current ? "update_post" : "create_post_draft",
+        slug,
+        !!current,
+        changes,
+        dryRun,
+        () => api.adminSend("PUT", `/api/admin/posts/${slug}/draft`, { ...content, ...rev(current) }),
+        status === "published" ? "Saved as a draft. The live post is unchanged until publish_post." : undefined,
+      );
     }),
   );
 
-  for (const [name, status, verb] of [
-    ["publish_post", "published", "Publishes"],
-    ["unpublish_post", "draft", "Returns to draft (unpublishes)"],
-  ] as const) {
-    server.registerTool(
-      name,
-      {
-        title: name === "publish_post" ? "Publish a post" : "Unpublish a post",
-        description: `${verb} an existing post. Only its status changes. dryRun defaults to true and returns the diff.`,
-        inputSchema: { slug, dryRun },
-        annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
-      },
-      safe(async ({ slug, dryRun }) => {
-        const current = await loadPost(slug);
-        if (!current) return fail(`No post "${slug}".`);
-        return putPost(name, current, { ...pick(current, POST_FIELDS), slug, status }, dryRun);
-      }),
-    );
-  }
+  server.registerTool(
+    "publish_post",
+    {
+      title: "Publish a post",
+      description:
+        "Publishes a post: its pending draft (English and Hebrew), when it has one, becomes the live version. The dry run " +
+        "shows what would change on the site, the owner's own unpublished edits included. dryRun defaults to true.",
+      inputSchema: { slug, dryRun },
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    safe(async ({ slug, dryRun }) => {
+      const current = await loadPost(slug);
+      if (!current) return fail(`No post "${slug}".`);
+      const content = pending(current);
+      const fields = [...CONTENT_FIELDS, "status"];
+      const changes = diffFields(pick(current as unknown as Record<string, unknown>, fields), { ...content, status: "published" }, fields);
+      return writePost("publish_post", slug, true, changes, dryRun, () =>
+        api.adminSend("POST", `/api/admin/posts/${slug}/publish`, { ...content, ...rev(current) }),
+      );
+    }),
+  );
+
+  server.registerTool(
+    "unpublish_post",
+    {
+      title: "Unpublish a post",
+      description: "Returns to draft (unpublishes) an existing post. Only its status changes. dryRun defaults to true and returns the diff.",
+      inputSchema: { slug, dryRun },
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    safe(async ({ slug, dryRun }) => {
+      const current = await loadPost(slug);
+      if (!current) return fail(`No post "${slug}".`);
+      const proposed = { ...pick(current, POST_FIELDS), status: "draft" };
+      const changes = diffFields(pick(current, POST_FIELDS), proposed, POST_FIELDS);
+      return writePost("unpublish_post", slug, true, changes, dryRun, () =>
+        api.adminSend("PUT", `/api/admin/posts/${slug}`, { ...proposed, ...rev(current) }),
+      );
+    }),
+  );
 
   server.registerTool(
     "delete_post",
