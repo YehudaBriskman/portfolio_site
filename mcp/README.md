@@ -224,3 +224,13 @@ npm test          # vitest: registration, dry-run diffs, confirm, auth refusals 
 npm run typecheck
 PORTFOLIO_API_URL=http://localhost:8080 npm run dev
 ```
+
+## Freshness audit
+
+`.github/workflows/portfolio-audit.yml` runs `src/audit.ts` every Monday: dead
+links, project pages that fail in either language, text with no Hebrew, and
+claims that GitHub contradicts (an archived repository, an older version
+named). It keeps one issue, "Portfolio freshness audit", up to date and closes
+it when nothing is left. It never edits or publishes. By hand:
+`npm run build && node dist/audit.js`.
+
