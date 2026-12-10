@@ -502,7 +502,7 @@ describe("translation tools (#307)", () => {
 
 /* The whole admin (#content, settings, media, area sync): each write is a dry run first. */
 describe("content, settings, media", () => {
-  const PROJECTS = { projects: [{ slug: "windom", title: { en: "WindoM", he: "WindoM" }, links: [{ url: "https://a.test" }] }] };
+  const PROJECTS = { items: [{ slug: "windom", title: { en: "WindoM", he: "WindoM" }, links: [{ url: "https://a.test" }] }] };
   const content = (draft: unknown = null) => ({
     "GET /api/admin/content/projects": [200, { ok: true, key: "projects", exists: true, _rev: "4-c", published: PROJECTS, draft, updatedAt: null, publishedAt: null, source: "admin" }] as [number, unknown],
     "PUT /api/admin/content/projects/draft": [200, { ok: true }] as [number, unknown],
@@ -512,33 +512,33 @@ describe("content, settings, media", () => {
 
   it("get_content reads a part by path, and says when nothing is there", async () => {
     const { call } = await connect(TOKEN, content());
-    expect((await call("get_content", { key: "projects", path: "projects.0.links.0.url" })).json.value).toBe("https://a.test");
-    expect((await call("get_content", { key: "projects", path: "projects.9" })).isError).toBe(true);
+    expect((await call("get_content", { key: "projects", path: "items.0.links.0.url" })).json.value).toBe("https://a.test");
+    expect((await call("get_content", { key: "projects", path: "items.9" })).isError).toBe(true);
   });
 
   it("save_content_draft: dry run first, then a draft write that names the revision", async () => {
     const { call, api } = await connect(TOKEN, content());
-    const set = { "projects.0.links.0.url": "https://b.test", "projects.0.title.en": "WindoM" };
+    const set = { "items.0.links.0.url": "https://b.test", "items.0.title.en": "WindoM" };
     const dry = await call("save_content_draft", { key: "projects", set });
-    expect(dry.json).toMatchObject({ dryRun: true, changes: [{ field: "projects.0.links.0.url", before: "https://a.test", after: "https://b.test" }] });
+    expect(dry.json).toMatchObject({ dryRun: true, changes: [{ field: "items.0.links.0.url", before: "https://a.test", after: "https://b.test" }] });
     expect(api.writes()).toHaveLength(0);
     await call("save_content_draft", { key: "projects", set, dryRun: false });
     const put = api.writes()[0];
     expect(put).toMatchObject({ method: "PUT", path: "/api/admin/content/projects/draft" });
     expect((put.body as any)._rev).toBe("4-c");
-    expect((put.body as any).data.projects[0].links[0].url).toBe("https://b.test");
+    expect((put.body as any).data.items[0].links[0].url).toBe("https://b.test");
   });
 
   it("save_content_draft refuses a path through nothing, and the prototype", async () => {
     const { call, api } = await connect(TOKEN, content());
-    expect((await call("save_content_draft", { key: "projects", set: { "projects.5.title": "x" } })).isError).toBe(true);
+    expect((await call("save_content_draft", { key: "projects", set: { "items.5.title": "x" } })).isError).toBe(true);
     expect((await call("save_content_draft", { key: "projects", set: { "__proto__.x": 1 } })).isError).toBe(true);
     expect(api.writes()).toHaveLength(0);
   });
 
   it("publish_content needs a draft, shows the difference, and publishes the draft", async () => {
     expect((await (await connect(TOKEN, content())).call("publish_content", { key: "projects" })).isError).toBe(true);
-    const draft = { projects: [{ ...PROJECTS.projects[0], title: { en: "New", he: "חדש" } }] };
+    const draft = { items: [{ ...PROJECTS.items[0], title: { en: "New", he: "חדש" } }] };
     const { call, api } = await connect(TOKEN, content(draft));
     expect((await call("publish_content", { key: "projects" })).json.dryRun).toBe(true);
     expect(api.writes()).toHaveLength(0);
@@ -547,7 +547,7 @@ describe("content, settings, media", () => {
   });
 
   it("discard_content_draft needs confirm", async () => {
-    const { call, api } = await connect(TOKEN, content({ projects: [] }));
+    const { call, api } = await connect(TOKEN, content({ items: [] }));
     expect((await call("discard_content_draft", { key: "projects", dryRun: false })).isError).toBe(true);
     expect(api.writes()).toHaveLength(0);
     await call("discard_content_draft", { key: "projects", dryRun: false, confirm: true });
@@ -579,11 +579,11 @@ describe("content, settings, media", () => {
   it("a validation refusal names the fields", async () => {
     const { call } = await connect(TOKEN, {
       ...content(),
-      "PUT /api/admin/content/projects/draft": [400, { ok: false, error: "1 field needs attention", issues: [{ path: "projects.0.link", message: "Not a URL" }] }],
+      "PUT /api/admin/content/projects/draft": [400, { ok: false, error: "1 field needs attention", issues: [{ path: "items.0.link", message: "Not a URL" }] }],
     });
-    const r = await call("save_content_draft", { key: "projects", set: { "projects.0.title.en": "x" }, dryRun: false });
+    const r = await call("save_content_draft", { key: "projects", set: { "items.0.title.en": "x" }, dryRun: false });
     expect(r.isError).toBe(true);
-    expect(r.text).toContain("projects.0.link: Not a URL");
+    expect(r.text).toContain("items.0.link: Not a URL");
   });
 });
 
