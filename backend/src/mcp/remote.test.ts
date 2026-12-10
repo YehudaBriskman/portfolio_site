@@ -5,6 +5,8 @@ import { couch, CouchError } from "../db/couch.js";
 import { env } from "../env.js";
 import { logger } from "../logger.js";
 import { resetSweep } from "./oauth/provider.js";
+import { getPath } from "./shared/tools.js";
+import { seedFor } from "../services/site-content.js";
 
 /*
  * The remote MCP server and its OAuth 2.1 authorization server (#263), end
@@ -916,5 +918,19 @@ describe("post tools on a published note (#949)", () => {
 
     await call("publish_post", { slug: "hello", dryRun: false });
     expect(stored()).toMatchObject({ status: "published", body: "new body", publishedAt: NOW, draft: null, he: { body: HE.body } });
+  });
+});
+
+describe("content tool examples (#947)", () => {
+  it("every example path names something in a real content document", async () => {
+    const app = createApp();
+    const t = await tokensFor(app, { write: true });
+    const res = await rpc(app, "/mcp", "tools/list", {}, t.access_token);
+    const tools = res.body.result.tools as { name: string; description: string }[];
+    const described = tools.filter((x) => x.name === "get_content" || x.name === "save_content_draft").map((x) => x.description);
+    const examples = described.flatMap((d) => [...d.matchAll(/`([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+)`/g)].map((m) => m[1]));
+    expect(examples.length).toBeGreaterThan(3);
+    const docs = (["projects", "story", "site-copy"] as const).map((k) => seedFor(k));
+    expect(examples.filter((path) => docs.every((d) => getPath(d, path) === undefined))).toEqual([]);
   });
 });

@@ -368,7 +368,8 @@ export function instructionsFor(access: ToolAccess) {
       "resource before writing Hebrew). Every write tool defaults to dryRun: true and returns a diff. " +
       "ASK THE USER FIRST: before any edit, publish, unpublish or delete, show them the diff from the dry run and get their " +
       "go-ahead; only then repeat the call with dryRun: false (and confirm: true for deletes). Reads never need asking. " +
-      "Content and settings are saved as drafts or versions; publish_content is the step that makes content live."
+      "Content documents are saved as drafts, and publish_content makes them live. Areas, media words and site settings have no " +
+      "draft: a write to them is live at once."
     );
   }
   if (access === "read") return "Reads the portfolio site's posts (drafts included), areas (hidden included), content documents and their drafts, settings, tags, activity feed, media library, translation status and admin audit log.";
@@ -699,7 +700,7 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       title: "Read a content document",
       description:
         "One content document: the draft if there is one (what the next publish would make live), else the published version. " +
-        "Documents are large; pass `path` (dotted, indices for lists: `projects.0.links`, `story.beats.2`) to read a part. " +
+        "Documents are large; pass `path` (dotted, indices for lists, from the document's own root: `items.0.links` in projects, `roles.0.lines` in story) to read a part. " +
         "Use `which: \"published\"` to see what is live while a draft exists. Reading with no path returns the whole document.",
       inputSchema: {
         key: contentKey,
@@ -911,7 +912,8 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
     {
       title: "Create or update an area",
       description:
-        "Creates an area or updates fields of an existing one. Omitted fields keep their current value. " +
+        "Creates an area or updates fields of an existing one. Omitted fields keep their current value. Areas have no draft: " +
+        "the change is LIVE at once. " +
         "dryRun defaults to true and returns the diff.",
       inputSchema: {
         slug,
@@ -991,7 +993,8 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       description:
         "Edits a content document (projects, story, site-copy) as a DRAFT: nothing is live until publish_content. " +
         "`set` is { dotted.path: value }, applied in order to the current draft (or the published version if there is none): " +
-        "`projects.0.title`, `projects.0.links.1.url`, `story.beats.2.body`. Text that has a Hebrew is { en, he }: set " +
+        "`items.0.title`, `items.0.links.0.url` in projects ({ items }); `roles.0.lines.0.en` in story ({ start, roles, layouts, images, interludes }). " +
+        "A key the document does not have is dropped by the server, so read the part first. Text that has a Hebrew is { en, he }: set " +
         "`....title.en` or the whole object. The index one past the end of a list appends. Or pass `data` to replace the whole document. " +
         "The server validates the result and says which fields are wrong. dryRun defaults to true and returns the changes.",
       inputSchema: {
