@@ -17,8 +17,8 @@ import { useLang } from "@/components/dashboard/i18n";
  * The Hebrew is a first draft for the owner's review.
  */
 const HE: Record<string, string> = {
-  "A key: live, in-use, open-source, in-progress, released or archive. Or a release tag (v1.2.0). The site shows a word for it in each language.":
-    "מפתח: live, in-use, open-source, in-progress, released או archive, או תג גרסה (v1.2.0). האתר מציג לו מילה בכל שפה.",
+  "A key: live, in-use, open-source, source-available, in-progress, released or archive. Or a release tag (v1.2.0). The site shows a word for it in each language.":
+    "מפתח: live, in-use, open-source, source-available, in-progress, released או archive, או תג גרסה (v1.2.0). האתר מציג לו מילה בכל שפה.",
   "A picture from the library, /img/… or https://…": "תמונה מהספרייה, /img/… או https://…",
   "A picture from the library, /projects/… or https://…; empty for none.": "תמונה מהספרייה, /projects/… או https://…; ריק אם אין.",
   "A principle's figure is drawn for its English claim; a new claim gets no figure until one is drawn.":

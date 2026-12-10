@@ -54,6 +54,7 @@ const LATIN_SEEN = new Set<string>([
   "live",
   "in-use",
   "open-source",
+  "source-available",
   "in-progress",
   "released",
   "archive",

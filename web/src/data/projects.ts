@@ -224,7 +224,7 @@ export const projects: Project[] = [
      */
     fact: "A console for one machine that asks Docker what is running",
     fields: [
-      { kind: "state", value: "open-source" },
+      { kind: "state", value: "source-available" },
       { kind: "tech", value: "Docker Compose" },
       { kind: "when", value: "2026" },
     ],
@@ -238,13 +238,12 @@ export const projects: Project[] = [
     tech: ["React 19", "TypeScript", "Docker Compose", "Traefik v3.7", "Keycloak", "VictoriaMetrics", "Grafana", "Tailscale"],
     github: "https://github.com/YehudaBriskman/Bothy",
     year: "2026",
-    status: "Open source, self-hosted",
-    state: "open-source",
+    status: "Source available, self-hosted",
+    state: "source-available",
     highlights: [
       "Every card is discovered, never configured",
       "Each PR bootstraps the whole stack from empty and runs every suite",
       "Secrets generated at install; names logged, values never",
-      "125 merged pull requests",
     ],
     problem:
       "A console for one machine is normally a hand-written list, so it is wrong from the first container that moves and nobody notices until it matters. And every project on the same box ends up re-solving the pieces it does not ship: an edge, identity, observability, a shared database, backups.",

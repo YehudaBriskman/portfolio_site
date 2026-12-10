@@ -90,7 +90,7 @@ export function optionsFor(entries: ProjectEntry[], facet: Facet, filters: Filte
  */
 export type Size = "lead" | "wide" | "tile";
 
-const ACTIVE = new Set(["live", "in-use", "open-source"]);
+const ACTIVE = new Set(["live", "in-use", "open-source", "source-available"]);
 
 export function sizesOf(entries: ProjectEntry[]): Map<string, Size> {
   const newest = Math.max(0, ...entries.map((e) => Number(yearOf(e)) || 0));
@@ -115,7 +115,7 @@ export function kindOf(state: string): StateKind {
   const s = stateKey(state);
   if (s === "live") return "live";
   if (s === "in-use") return "use";
-  if (s === "open-source") return "open";
+  if (s === "open-source" || s === "source-available") return "open";
   if (/^v\d/i.test(s)) return "release";
   return "rest";
 }

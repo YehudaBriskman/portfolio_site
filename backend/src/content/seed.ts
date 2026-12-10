@@ -146,7 +146,7 @@ export const CONTENT_SEED: unknown = {
         "fields": [
           {
             "kind": "state",
-            "value": "open-source"
+            "value": "source-available"
           },
           {
             "kind": "tech",
@@ -183,10 +183,10 @@ export const CONTENT_SEED: unknown = {
         "github": "https://github.com/YehudaBriskman/Bothy",
         "year": "2026",
         "status": {
-          "en": "Open source, self-hosted",
-          "he": "קוד פתוח, באירוח עצמי"
+          "en": "Source available, self-hosted",
+          "he": "קוד זמין, באירוח עצמי"
         },
-        "state": "open-source",
+        "state": "source-available",
         "highlights": [
           {
             "en": "Every card is discovered, never configured",
@@ -199,10 +199,6 @@ export const CONTENT_SEED: unknown = {
           {
             "en": "Secrets generated at install; names logged, values never",
             "he": "סודות נוצרים בהתקנה; השמות נרשמים ללוג, הערכים אף פעם לא"
-          },
-          {
-            "en": "125 merged pull requests",
-            "he": "125 PR שמוזגו"
           }
         ],
         "problem": {
@@ -255,8 +251,8 @@ export const CONTENT_SEED: unknown = {
         "claims": [],
         "order": 11,
         "storyLine": {
-          "en": "Open source. The install has to work on a machine its author has never seen.",
-          "he": "קוד פתוח. ההתקנה צריכה לעבוד על מכונה שמי שכתב אותה מעולם לא ראה."
+          "en": "Source available. The install has to work on a machine its author has never seen.",
+          "he": "קוד זמין. ההתקנה צריכה לעבוד על מכונה שמי שכתב אותה מעולם לא ראה."
         }
       },
       {

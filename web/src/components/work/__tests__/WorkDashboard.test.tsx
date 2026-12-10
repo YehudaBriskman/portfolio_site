@@ -153,7 +153,7 @@ describe("Work: the dashboard", () => {
     const bothy = within(sectionOf("Pinned")).getByRole("heading", { name: "Bothy" }).closest("article")!;
     expect(within(bothy).getByRole("link", { name: "Bothy" })).toHaveAttribute("href", "/projects/bothy");
     expect(within(bothy).getByRole("link", { name: "Notes on Bothy" })).toHaveAttribute("href", "/blog/area/bothy");
-    expect(within(bothy).getByText("Open source")).toBeInTheDocument();
+    expect(within(bothy).getByText("Source available")).toBeInTheDocument();
     expect(within(bothy).getByText("Go")).toBeInTheDocument();
     expect(bothy).toHaveTextContent("12 stars");
     expect(bothy).toHaveTextContent("3 forks");
