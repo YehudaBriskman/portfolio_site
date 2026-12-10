@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { PortfolioApi } from "./api.js";
 import { diffFields } from "./diff.js";
-import { dryRun, fail, json, safe, type ToolAccess } from "./tools.js";
+import { dryRun, fail, json, previewRev, revOf, safe, stale, type ToolAccess } from "./tools.js";
 
 /*
  * One project at a time (#948), by its slug, inside the `projects` content
@@ -18,9 +18,6 @@ type Link = { label: Text | string; url: string };
 type Decision = { title: Text; body: Text };
 type Project = Record<string, unknown> & { slug: string; highlights?: Text[]; links?: Link[]; decisions?: Decision[] };
 type ProjectsView = { _rev: string | null; published: { items: Project[] }; draft: { items: Project[] } | null };
-
-/* A document never saved has no revision; the caller still has one to name. */
-const UNSAVED = "unsaved";
 
 const TEXT_FIELDS = ["fact", "description", "status", "problem", "role", "outcome", "storyLine"] as const;
 const FIELDS = [...TEXT_FIELDS, "highlights", "decisions", "links"] as const;
@@ -104,7 +101,7 @@ export function registerProjectTools(server: McpServer, api: PortfolioApi, acces
     safe(async ({ slug }: { slug: string }) => {
       const v = await load();
       const { items, index, missing } = find(v, slug);
-      return missing ?? json({ slug, rev: v._rev ?? UNSAVED, which: v.draft ? "draft" : "published", project: items[index] });
+      return missing ?? json({ slug, rev: revOf(v), which: v.draft ? "draft" : "published", project: items[index] });
     }),
   );
 
@@ -134,16 +131,16 @@ export function registerProjectTools(server: McpServer, api: PortfolioApi, acces
           .array(z.strictObject({ label: english(60), url: z.string().url().max(500).regex(/^(https?:\/\/|mailto:)/i) }))
           .max(8)
           .optional(),
-        rev: z.string().max(80).optional().describe("The `rev` of the dry run; required to apply"),
+        rev: previewRev,
         dryRun,
       }),
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     safe(async ({ slug, rev, dryRun: dry, ...patch }: Patch & { slug: string; rev?: string; dryRun: boolean }) => {
-      if (!dry && !rev) return fail("Applying needs `rev`: run the dry run first and pass the `rev` it returns.");
       const v = await load();
-      const current = v._rev ?? UNSAVED;
-      if (!dry && rev !== current) return fail("The projects document changed since the preview. Run the dry run again.");
+      const current = revOf(v);
+      const refused = dry ? null : stale(rev, current);
+      if (refused) return refused;
       const { items, index, missing } = find(v, slug);
       if (missing) return missing;
 

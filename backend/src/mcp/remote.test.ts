@@ -7,6 +7,7 @@ import { logger } from "../logger.js";
 import { resetSweep } from "./oauth/provider.js";
 import { getPath } from "./shared/tools.js";
 import { seedFor } from "../services/site-content.js";
+import { DEFAULT_SETTINGS } from "../schemas/site-settings.js";
 
 /*
  * The remote MCP server and its OAuth 2.1 authorization server (#263), end
@@ -738,7 +739,8 @@ describe("scopes on /mcp", () => {
     expect(del.body.result.isError).toBe(true);
     expect(del.body.result.content[0].text).toContain("confirm: true");
 
-    const real = await rpc(app, "/mcp", "tools/call", { name: "publish_post", arguments: { slug: "hello", dryRun: false } }, t.access_token);
+    const { rev } = JSON.parse(dry.body.result.content[0].text);
+    const real = await rpc(app, "/mcp", "tools/call", { name: "publish_post", arguments: { slug: "hello", dryRun: false, rev } }, t.access_token);
     expect(real.body.result.isError).toBeFalsy();
     expect(store.get("post:hello")!.status).toBe("published");
     await vi.waitFor(() => expect(byType("audit")).toHaveLength(1));
@@ -886,6 +888,10 @@ describe("post tools on a published note (#949)", () => {
   }
 
   const stored = () => store.get("post:hello") as Record<string, any>;
+  const apply = async (call: Awaited<ReturnType<typeof writer>>, name: string, args: Record<string, unknown>) => {
+    const { rev } = await call(name, args);
+    return call(name, { ...args, dryRun: false, rev });
+  };
 
   beforeEach(() => {
     store.set("post:hello", { ...stored(), status: "published", publishedAt: NOW, he: HE });
@@ -893,7 +899,7 @@ describe("post tools on a published note (#949)", () => {
 
   it("save_post_draft holds the change as a draft and leaves the live note alone", async () => {
     const call = await writer();
-    const r = await call("save_post_draft", { slug: "hello", body: "new body", dryRun: false });
+    const r = await apply(call, "save_post_draft", { slug: "hello", body: "new body" });
     expect(r.note).toMatch(/draft/i);
     expect(stored()).toMatchObject({ status: "published", body: "b", updatedAt: NOW });
     expect(stored().draft).toMatchObject({ title: "Hello", body: "new body", he: { title: HE.title, body: HE.body } });
@@ -901,22 +907,22 @@ describe("post tools on a published note (#949)", () => {
 
   it("a second save builds on the draft, not on the live note", async () => {
     const call = await writer();
-    await call("save_post_draft", { slug: "hello", body: "new body", dryRun: false });
+    await apply(call, "save_post_draft", { slug: "hello", body: "new body" });
     const dry = await call("save_post_draft", { slug: "hello", title: "New title" });
     expect(dry.changes).toEqual([{ field: "title", before: "Hello", after: "New title" }]);
-    await call("save_post_draft", { slug: "hello", title: "New title", dryRun: false });
+    await apply(call, "save_post_draft", { slug: "hello", title: "New title" });
     expect(stored().draft).toMatchObject({ title: "New title", body: "new body" });
     expect(stored().title).toBe("Hello");
   });
 
   it("publish_post shows the pending draft, then puts it live with its Hebrew", async () => {
     const call = await writer();
-    await call("save_post_draft", { slug: "hello", body: "new body", dryRun: false });
+    await apply(call, "save_post_draft", { slug: "hello", body: "new body" });
     const dry = await call("publish_post", { slug: "hello" });
     expect(dry.changes).toEqual([{ field: "body", before: "b", after: "new body" }]);
     expect(stored().body).toBe("b");
 
-    await call("publish_post", { slug: "hello", dryRun: false });
+    await apply(call, "publish_post", { slug: "hello" });
     expect(stored()).toMatchObject({ status: "published", body: "new body", publishedAt: NOW, draft: null, he: { body: HE.body } });
   });
 });
@@ -927,10 +933,10 @@ describe("content tool examples (#947)", () => {
     const t = await tokensFor(app, { write: true });
     const res = await rpc(app, "/mcp", "tools/list", {}, t.access_token);
     const tools = res.body.result.tools as { name: string; description: string }[];
-    const described = tools.filter((x) => x.name === "get_content" || x.name === "save_content_draft").map((x) => x.description);
+    const described = tools.filter((x) => ["get_content", "save_content_draft", "save_settings"].includes(x.name)).map((x) => x.description);
     const examples = described.flatMap((d) => [...d.matchAll(/`([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+)`/g)].map((m) => m[1]));
     expect(examples.length).toBeGreaterThan(3);
-    const docs = (["projects", "story", "site-copy"] as const).map((k) => seedFor(k));
+    const docs = [...(["projects", "story", "site-copy"] as const).map((k) => seedFor(k)), DEFAULT_SETTINGS];
     expect(examples.filter((path) => docs.every((d) => getPath(d, path) === undefined))).toEqual([]);
   });
 });
@@ -1017,5 +1023,43 @@ describe("project tools (#948)", () => {
     expect(typo).toMatchObject({ isError: true, text: expect.stringContaining("facts") });
     const unknown = await raw("patch_project", { slug: "nothing-here", fact: "x" });
     expect(unknown).toMatchObject({ isError: true, text: expect.stringContaining("windom") });
+  });
+});
+
+/* An apply names the revision its preview read (#949). */
+describe("writes need the preview's rev (#949)", () => {
+  const WRITES: [string, Record<string, unknown>][] = [
+    ["save_post_draft", { slug: "hello", title: "New" }],
+    ["publish_post", { slug: "hello" }],
+    ["delete_post", { slug: "hello", confirm: true }],
+    ["save_area", { slug: "site", tagline: "New" }],
+    ["save_content_draft", { key: "projects", set: { "items.0.title": "New" } }],
+    ["save_settings", { set: { "visuals.theme": "dark" } }],
+  ];
+
+  async function session() {
+    const app = createApp();
+    const t = await tokensFor(app, { write: true });
+    return async (name: string, args: Record<string, unknown>) => {
+      const res = await rpc(app, "/mcp", "tools/call", { name, arguments: args }, t.access_token);
+      return { isError: !!res.body.result?.isError, text: String(res.body.result?.content[0].text ?? JSON.stringify(res.body)) };
+    };
+  }
+  const documents = () => JSON.stringify([...store.values()].filter((d) => !["audit", "mcpgrant", "mcpclient", "mcptxn", "mcpcode"].includes(d.type as string)));
+
+  it.each(WRITES)("%s: refused without it or with an old one, applied with it", async (name, args) => {
+    const call = await session();
+    const dry = await call(name, args);
+    expect(dry.isError, dry.text).toBe(false);
+    const { rev } = JSON.parse(dry.text) as { rev: string };
+    const before = documents();
+
+    expect(await call(name, { ...args, dryRun: false })).toMatchObject({ isError: true, text: expect.stringContaining("rev") });
+    expect(await call(name, { ...args, dryRun: false, rev: "0-old" })).toMatchObject({ isError: true, text: expect.stringContaining("changed since") });
+    expect(documents()).toBe(before);
+
+    const real = await call(name, { ...args, dryRun: false, rev });
+    expect(real.isError, real.text).toBe(false);
+    expect(documents()).not.toBe(before);
   });
 });

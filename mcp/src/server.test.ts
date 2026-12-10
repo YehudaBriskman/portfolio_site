@@ -93,7 +93,12 @@ async function connect(token: string | null, routes: Record<string, [number, unk
     }
     return { isError: !!r.isError, text, json: parsed as Record<string, any> };
   };
-  return { client, call, api };
+  /* The two calls an apply takes: the preview, then the write naming its rev. */
+  const apply = async (name: string, args: Record<string, unknown> = {}) => {
+    const dry = await call(name, args);
+    return dry.isError ? dry : call(name, { ...args, dryRun: false, rev: dry.json.rev });
+  };
+  return { client, call, apply, api };
 }
 
 const adminRoutes = (extra: Record<string, [number, unknown]> = {}) => ({
@@ -168,8 +173,8 @@ describe("dry-run diffs", () => {
   });
 
   it("applies with dryRun: false, sending the revision it read", async () => {
-    const { call, api } = await connect(TOKEN, adminRoutes());
-    const r = await call("publish_post", { slug: "hello", dryRun: false });
+    const { call, apply, api } = await connect(TOKEN, adminRoutes());
+    const r = await apply("publish_post", { slug: "hello" });
     expect(r.json.dryRun).toBe(false);
     const [w] = api.writes();
     expect(w).toMatchObject({ method: "POST", path: "/api/admin/posts/hello/publish", body: { _rev: "3-abc", title: "Hello" } });
@@ -204,20 +209,20 @@ describe("dry-run diffs", () => {
 
 describe("deletes need confirm", () => {
   it("refuses delete_post without confirm: true and writes nothing", async () => {
-    const { call, api } = await connect(TOKEN, adminRoutes());
-    const r = await call("delete_post", { slug: "hello", dryRun: false });
+    const { call, apply, api } = await connect(TOKEN, adminRoutes());
+    const r = await apply("delete_post", { slug: "hello" });
     expect(r.isError).toBe(true);
     expect(r.text).toMatch(/confirm: true/);
     expect(api.writes()).toHaveLength(0);
   });
 
   it("previews by default, and deletes with confirm: true and dryRun: false", async () => {
-    const { call, api } = await connect(TOKEN, adminRoutes());
+    const { call, apply, api } = await connect(TOKEN, adminRoutes());
     const preview = await call("delete_area", { slug: "tools", confirm: true });
     expect(preview.json).toMatchObject({ dryRun: true, changes: [{ field: "status", before: "published", after: "hidden" }] });
     expect(api.writes()).toHaveLength(0);
 
-    await call("delete_area", { slug: "tools", confirm: true, dryRun: false });
+    await apply("delete_area", { slug: "tools", confirm: true });
     expect(api.writes()).toEqual([expect.objectContaining({ method: "DELETE", path: "/api/admin/collections/tools" })]);
   });
 });
@@ -233,11 +238,11 @@ describe("auth refusals", () => {
   });
 
   it("reports a 403 from a read-scoped token on a write", async () => {
-    const { call } = await connect(
+    const { call, apply } = await connect(
       TOKEN,
       adminRoutes({ "POST /api/admin/posts/hello/publish": [403, { ok: false, error: "This token is read-only." }] }),
     );
-    const r = await call("publish_post", { slug: "hello", dryRun: false });
+    const r = await apply("publish_post", { slug: "hello" });
     expect(r.isError).toBe(true);
     expect(r.text).toMatch(/403: This token is read-only/);
   });
@@ -285,11 +290,11 @@ describe("media library tools", () => {
   });
 
   it("upload_media with dryRun false sends the bytes with the token and the alt text", async () => {
-    const { call, api } = await connect(TOKEN, {
+    const { call, apply, api } = await connect(TOKEN, {
       "GET /api/admin/media": [200, { ok: true, items: [] }],
       "POST /api/admin/media": [201, { ok: true, item: { ...ITEM, id: "photo-1a2b3c", name: "photo.png" } }],
     });
-    const r = await call("upload_media", { path: file, alt: "A test", dryRun: false });
+    const r = await apply("upload_media", { path: file, alt: "A test" });
     expect(r.isError).toBe(false);
     expect(r.json.result).toMatchObject({ id: "photo-1a2b3c" });
     const [w] = api.writes();
@@ -299,15 +304,15 @@ describe("media library tools", () => {
   });
 
   it("upload_media refuses a symlink, for the file and for a poster", async () => {
-    const { call, api } = await connect(TOKEN);
+    const { call, apply, api } = await connect(TOKEN);
     const link = join(dir, "link.png");
     symlinkSync(file, link);
-    const r = await call("upload_media", { path: link, alt: "x", dryRun: false });
+    const r = await apply("upload_media", { path: link, alt: "x" });
     expect(r.isError).toBe(true);
     expect(r.text).toMatch(/symbolic link/);
     const video = join(dir, "clip.mp4");
     writeFileSync(video, Buffer.from([0, 0, 0, 1]));
-    const p = await call("upload_media", { path: video, kind: "video", posterPath: link, alt: "x", dryRun: false });
+    const p = await apply("upload_media", { path: video, kind: "video", posterPath: link, alt: "x" });
     expect(p.text).toMatch(/symbolic link/);
     expect(api.calls).toHaveLength(0);
   });
@@ -454,10 +459,10 @@ describe("translation tools (#307)", () => {
   });
 
   it.each(["..", "../collections", "a/b", "hello%2F..", "a?x=1", "a#b", "A B"])("put_translation refuses the item id %j before any admin call is made", async (id) => {
-    const { call, api } = await connect(TOKEN, routes());
+    const { call, apply, api } = await connect(TOKEN, routes());
     let refused = false;
     try {
-      const r = await call("put_translation", { type: "post", id, units: { excerpt: "x" }, dryRun: false });
+      const r = await apply("put_translation", { type: "post", id, units: { excerpt: "x" } });
       refused = !!r.isError;
     } catch {
       refused = true;
@@ -468,14 +473,14 @@ describe("translation tools (#307)", () => {
   });
 
   it("put_translation reads a content document's revision, and an area's rev, noting it goes live", async () => {
-    const { call, api } = await connect(TOKEN, routes());
-    await call("put_translation", { type: "project", id: "windom", units: { fact: "עובדה" }, dryRun: false });
-    expect(api.writes()[0].body).toMatchObject({ type: "project", rev: "7-p", dryRun: false });
+    const { call, apply, api } = await connect(TOKEN, routes());
+    await apply("put_translation", { type: "project", id: "windom", units: { fact: "עובדה" } });
+    expect(api.writes()[1].body).toMatchObject({ type: "project", rev: "7-p", dryRun: false });
     const area = await call("put_translation", { type: "area", id: "tools", units: { title: "כלים" } });
     expect(area.isError).toBeFalsy();
     expect(area.json.note).toMatch(/LIVE/);
-    expect(api.writes()).toHaveLength(2);
-    expect(api.writes()[1].body).toEqual({ type: "area", id: "tools", rev: "1-x", units: [{ path: "title", he: "כלים" }], dryRun: true });
+    expect(api.writes()).toHaveLength(3);
+    expect(api.writes()[2].body).toEqual({ type: "area", id: "tools", rev: "1-x", units: [{ path: "title", he: "כלים" }], dryRun: true });
   });
 
   it("serves the glossary as glossary://he, to admin sessions only", async () => {
@@ -517,12 +522,12 @@ describe("content, settings, media", () => {
   });
 
   it("save_content_draft: dry run first, then a draft write that names the revision", async () => {
-    const { call, api } = await connect(TOKEN, content());
+    const { call, apply, api } = await connect(TOKEN, content());
     const set = { "items.0.links.0.url": "https://b.test", "items.0.title.en": "WindoM" };
     const dry = await call("save_content_draft", { key: "projects", set });
     expect(dry.json).toMatchObject({ dryRun: true, changes: [{ field: "items.0.links.0.url", before: "https://a.test", after: "https://b.test" }] });
     expect(api.writes()).toHaveLength(0);
-    await call("save_content_draft", { key: "projects", set, dryRun: false });
+    await apply("save_content_draft", { key: "projects", set });
     const put = api.writes()[0];
     expect(put).toMatchObject({ method: "PUT", path: "/api/admin/content/projects/draft" });
     expect((put.body as any)._rev).toBe("4-c");
@@ -539,24 +544,24 @@ describe("content, settings, media", () => {
   it("publish_content needs a draft, shows the difference, and publishes the draft", async () => {
     expect((await (await connect(TOKEN, content())).call("publish_content", { key: "projects" })).isError).toBe(true);
     const draft = { items: [{ ...PROJECTS.items[0], title: { en: "New", he: "חדש" } }] };
-    const { call, api } = await connect(TOKEN, content(draft));
+    const { call, apply, api } = await connect(TOKEN, content(draft));
     expect((await call("publish_content", { key: "projects" })).json.dryRun).toBe(true);
     expect(api.writes()).toHaveLength(0);
-    await call("publish_content", { key: "projects", dryRun: false });
+    await apply("publish_content", { key: "projects" });
     expect(api.writes()[0]).toMatchObject({ method: "POST", path: "/api/admin/content/projects/publish" });
   });
 
   it("discard_content_draft needs confirm", async () => {
-    const { call, api } = await connect(TOKEN, content({ items: [] }));
-    expect((await call("discard_content_draft", { key: "projects", dryRun: false })).isError).toBe(true);
+    const { call, apply, api } = await connect(TOKEN, content({ items: [] }));
+    expect((await apply("discard_content_draft", { key: "projects" })).isError).toBe(true);
     expect(api.writes()).toHaveLength(0);
-    await call("discard_content_draft", { key: "projects", dryRun: false, confirm: true });
+    await apply("discard_content_draft", { key: "projects", confirm: true });
     expect(api.writes()[0].path).toBe("/api/admin/content/projects/draft?rev=4-c");
   });
 
   it("save_settings edits by path; revert_settings and delete_media are gated", async () => {
     const settings = { home: { sections: [{ id: "work", visible: true }] } };
-    const { call, api } = await connect(TOKEN, {
+    const { call, apply, api } = await connect(TOKEN, {
       "GET /api/admin/settings": [200, { ok: true, _rev: "2-s", version: 2, settings, history: [{ version: 1, at: "x", settings: { home: { sections: [] } } }] }],
       "PUT /api/admin/settings": [200, { ok: true }],
       "POST /api/admin/settings/revert": [200, { ok: true }],
@@ -565,23 +570,23 @@ describe("content, settings, media", () => {
       "DELETE /api/admin/media/pic-1": [200, { ok: true }],
     });
     expect((await call("save_settings", { set: { "home.sections.0.visible": false } })).json.dryRun).toBe(true);
-    await call("save_settings", { set: { "home.sections.0.visible": false }, dryRun: false });
+    await apply("save_settings", { set: { "home.sections.0.visible": false } });
     expect(api.writes()[0]).toMatchObject({ method: "PUT", body: { _rev: "2-s", settings: { home: { sections: [{ id: "work", visible: false }] } } } });
     expect((await call("revert_settings", { version: 7 })).isError).toBe(true);
-    await call("update_media", { id: "pic-1", alt: "b", dryRun: false });
+    await apply("update_media", { id: "pic-1", alt: "b" });
     expect(api.writes()[1]).toMatchObject({ method: "PUT", path: "/api/admin/media/pic-1", body: { alt: "b", _rev: "1-m" } });
-    expect((await call("delete_media", { id: "pic-1", dryRun: false })).isError).toBe(true);
+    expect((await apply("delete_media", { id: "pic-1" })).isError).toBe(true);
     expect(api.writes()).toHaveLength(2);
-    await call("delete_media", { id: "pic-1", dryRun: false, confirm: true });
+    await apply("delete_media", { id: "pic-1", confirm: true });
     expect(api.writes()[2].path).toBe("/api/admin/media/pic-1?rev=1-m");
   });
 
   it("a validation refusal names the fields", async () => {
-    const { call } = await connect(TOKEN, {
+    const { call, apply } = await connect(TOKEN, {
       ...content(),
       "PUT /api/admin/content/projects/draft": [400, { ok: false, error: "1 field needs attention", issues: [{ path: "items.0.link", message: "Not a URL" }] }],
     });
-    const r = await call("save_content_draft", { key: "projects", set: { "items.0.title.en": "x" }, dryRun: false });
+    const r = await apply("save_content_draft", { key: "projects", set: { "items.0.title.en": "x" } });
     expect(r.isError).toBe(true);
     expect(r.text).toContain("items.0.link: Not a URL");
   });
@@ -589,20 +594,20 @@ describe("content, settings, media", () => {
 
 describe("put_translation on live items", () => {
   it("sends the area's rev, which the server requires for a write", async () => {
-    const { call, api } = await connect(TOKEN, {
+    const { call, apply, api } = await connect(TOKEN, {
       "GET /api/admin/collections": [200, { ok: true, items: [AREA] }],
       "PUT /api/admin/translations/draft": [200, { ok: true, target: "collection:tools", changes: [{ path: "tagline", en: "", before: null, after: "x" }], warnings: [] }],
     });
-    await call("put_translation", { type: "area", id: "tools", units: { tagline: "כלים" }, dryRun: false });
-    expect(api.writes()[0].body).toMatchObject({ type: "area", id: "tools", rev: "1-x", dryRun: false });
+    await apply("put_translation", { type: "area", id: "tools", units: { tagline: "כלים" } });
+    expect(api.writes()[1].body).toMatchObject({ type: "area", id: "tools", rev: "1-x", dryRun: false });
   });
 
   it("sends the media item's rev", async () => {
-    const { call, api } = await connect(TOKEN, {
+    const { call, apply, api } = await connect(TOKEN, {
       "GET /api/admin/media/pic-1": [200, { ok: true, item: { id: "pic-1", _rev: "5-m" } }],
       "PUT /api/admin/translations/draft": [200, { ok: true, target: "media:pic-1", changes: [{ path: "alt", en: "", before: null, after: "x" }], warnings: [] }],
     });
-    await call("put_translation", { type: "media", id: "pic-1", units: { alt: "תמונה" }, dryRun: false });
+    await apply("put_translation", { type: "media", id: "pic-1", units: { alt: "תמונה" } });
     expect(api.writes()[0].body).toMatchObject({ type: "media", id: "pic-1", rev: "5-m" });
   });
 });

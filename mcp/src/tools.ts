@@ -95,6 +95,14 @@ export const dryRun = z
   .boolean()
   .default(true)
   .describe("Default true: return the diff and write nothing. Pass false to apply.");
+export const previewRev = z.string().max(80).optional().describe("The `rev` the dry run returned; required to apply");
+/* A document never saved has no revision; an apply still has one to name. */
+export const revOf = (doc: { _rev?: string | null } | null | undefined) => doc?._rev || "unsaved";
+/* Why an apply may not go ahead: it must name the revision its preview read (#949). */
+export function stale(given: string | undefined, current: string): CallToolResult | null {
+  if (!given) return fail("Applying needs `rev`: run the dry run first and pass the `rev` it returns.");
+  return given === current ? null : fail("This changed since the preview (a different `rev`). Run the dry run again.");
+}
 /* http(s) only: z.string().url() alone accepts javascript: and data:. Mirrors
    httpUrl in backend/src/schemas/content.ts, which this package cannot import. */
 const httpUrl = z
@@ -343,6 +351,7 @@ type WriteResult = {
   target: string;
   exists: boolean;
   changes: ReturnType<typeof diffFields>;
+  rev?: string;
   note?: string;
   result?: unknown;
 };
@@ -371,7 +380,8 @@ export function instructionsFor(access: ToolAccess) {
       "(projects, story, site-copy), site settings, the media library's metadata, and Hebrew translations (read the glossary://he " +
       "resource before writing Hebrew). Every write tool defaults to dryRun: true and returns a diff. " +
       "ASK THE USER FIRST: before any edit, publish, unpublish or delete, show them the diff from the dry run and get their " +
-      "go-ahead; only then repeat the call with dryRun: false (and confirm: true for deletes). Reads never need asking. " +
+      "go-ahead; only then repeat the call with dryRun: false and the `rev` the dry run returned (and confirm: true for deletes). " +
+      "Reads never need asking. " +
       "Content documents are saved as drafts, and publish_content makes them live. Areas, media words and site settings have no " +
       "draft: a write to them is live at once."
     );
@@ -478,20 +488,24 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
   async function writePost(
     action: string,
     slug: string,
-    exists: boolean,
+    current: AdminPost | null,
+    given: string | undefined,
     changes: ReturnType<typeof diffFields>,
     dry: boolean,
     write: () => Promise<{ post: AdminPost }>,
     note?: string,
   ) {
     const target = `post:${slug}`;
-    if (dry || (exists && changes.length === 0)) {
-      return writeResult({ dryRun: dry, action, target, exists, changes, ...(dry ? {} : { note: "No change; nothing written." }) });
-    }
+    const exists = !!current;
+    const rev = revOf(current);
+    if (dry) return writeResult({ dryRun: dry, action, target, exists, changes, rev });
+    const refused = stale(given, rev);
+    if (refused) return refused;
+    if (exists && changes.length === 0) return writeResult({ dryRun: dry, action, target, exists, changes, note: "No change; nothing written." });
     const { post } = await write();
     return writeResult({ dryRun: false, action, target, exists, changes, note, result: { slug: post.slug, status: post.status, updatedAt: post.updatedAt, hasDraft: !!post.draft } });
   }
-  const rev = (p: AdminPost | null) => (p?._rev ? { _rev: p._rev } : {});
+  const lock = (p: AdminPost | null) => (p?._rev ? { _rev: p._rev } : {});
 
   server.registerTool(
     "admin_list_posts",
@@ -757,39 +771,42 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
         type: translationType,
         id: itemId,
         units: z.record(z.string().min(1).max(200), z.string().max(200_000)).describe("{ path: Hebrew }"),
+        rev: previewRev,
         dryRun,
       },
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    safe(async ({ type, id, units, dryRun }) => {
+    safe(async ({ type, id, units, rev: given, dryRun }) => {
       const list = Object.entries(units).map(([path, he]) => ({ path, he }));
       if (list.length === 0) return fail("Give at least one unit.");
       const live = type === "area" || type === "media";
       // Live documents (area, media) are written at once, and the server wants the rev you read.
-      let rev: string | undefined;
+      let current: string;
       if (type === "post") {
         const post = await loadPost(id);
         if (!post) return fail(`No post "${id}".`);
-        rev = post._rev ?? "";
+        current = post._rev ?? "";
       } else if (type === "area") {
         const area = await loadArea(id);
         if (!area) return fail(`No area "${id}".`);
-        rev = area._rev ?? "";
+        current = area._rev ?? "";
       } else if (type === "media") {
         const item = await api.adminGet<{ item: { _rev: string } }>(`/api/admin/media/${id}`).catch((e) => {
           if (e instanceof ApiError && e.status === 404) return null;
           throw e;
         });
         if (!item) return fail(`No media "${id}".`);
-        rev = item.item._rev;
+        current = item.item._rev;
       } else {
         const key = type === "project" ? "projects" : type;
-        rev = (await api.adminGet<{ _rev: string | null }>(`/api/admin/content/${key}`))._rev ?? "";
+        current = (await api.adminGet<{ _rev: string | null }>(`/api/admin/content/${key}`))._rev ?? "";
       }
+      const refused = dryRun ? null : stale(given, current || "unsaved");
+      if (refused) return refused;
       const res = await api.adminSend<{ target: string; changes: { path: string; en: string; before: string | null; after: string | null }[]; warnings: unknown[] }>(
         "PUT",
         "/api/admin/translations/draft",
-        { type, id, rev, units: list, dryRun },
+        { type, id, rev: current, units: list, dryRun },
       );
       const note = dryRun
         ? res.changes.length === 0
@@ -802,7 +819,7 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
           : live
             ? `Written LIVE: ${type === "area" ? "areas" : "media"} have no draft, so the Hebrew is on the site now.`
             : "Written to the draft. The owner publishes it from the admin.";
-      return json({ dryRun, action: "put_translation", target: res.target, changes: res.changes, warnings: res.warnings, note });
+      return json({ dryRun, ...(dryRun ? { rev: current || "unsaved" } : {}), action: "put_translation", target: res.target, changes: res.changes, warnings: res.warnings, note });
     }),
   );
 
@@ -825,11 +842,12 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
         coverImage: httpUrl.nullable().optional(),
         links: z.array(link).max(8).optional(),
         featured: z.number().int().min(1).max(99).nullable().optional(),
+        rev: previewRev,
         dryRun,
       },
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    safe(async ({ slug, dryRun, area, ...fields }) => {
+    safe(async ({ slug, rev, dryRun, area, ...fields }) => {
       const current = await loadPost(slug);
       if (!current && !fields.title) return fail("A new post needs a title.");
       const defined = Object.fromEntries(Object.entries({ ...fields, collection: area }).filter(([, v]) => v !== undefined));
@@ -842,10 +860,11 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       return writePost(
         current ? "update_post" : "create_post_draft",
         slug,
-        !!current,
+        current,
+        rev,
         changes,
         dryRun,
-        () => api.adminSend("PUT", `/api/admin/posts/${slug}/draft`, { ...content, ...rev(current) }),
+        () => api.adminSend("PUT", `/api/admin/posts/${slug}/draft`, { ...content, ...lock(current) }),
         status === "published" ? "Saved as a draft. The live post is unchanged until publish_post." : undefined,
       );
     }),
@@ -858,17 +877,17 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       description:
         "Publishes a post: its pending draft (English and Hebrew), when it has one, becomes the live version. The dry run " +
         "shows what would change on the site, the owner's own unpublished edits included. dryRun defaults to true.",
-      inputSchema: { slug, dryRun },
+      inputSchema: { slug, rev: previewRev, dryRun },
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    safe(async ({ slug, dryRun }) => {
+    safe(async ({ slug, rev, dryRun }) => {
       const current = await loadPost(slug);
       if (!current) return fail(`No post "${slug}".`);
       const content = pending(current);
       const fields = [...CONTENT_FIELDS, "status"];
       const changes = diffFields(pick(current as unknown as Record<string, unknown>, fields), { ...content, status: "published" }, fields);
-      return writePost("publish_post", slug, true, changes, dryRun, () =>
-        api.adminSend("POST", `/api/admin/posts/${slug}/publish`, { ...content, ...rev(current) }),
+      return writePost("publish_post", slug, current, rev, changes, dryRun, () =>
+        api.adminSend("POST", `/api/admin/posts/${slug}/publish`, { ...content, ...lock(current) }),
       );
     }),
   );
@@ -878,16 +897,16 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
     {
       title: "Unpublish a post",
       description: "Returns to draft (unpublishes) an existing post. Only its status changes. dryRun defaults to true and returns the diff.",
-      inputSchema: { slug, dryRun },
+      inputSchema: { slug, rev: previewRev, dryRun },
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    safe(async ({ slug, dryRun }) => {
+    safe(async ({ slug, rev, dryRun }) => {
       const current = await loadPost(slug);
       if (!current) return fail(`No post "${slug}".`);
       const proposed = { ...pick(current, POST_FIELDS), status: "draft" };
       const changes = diffFields(pick(current, POST_FIELDS), proposed, POST_FIELDS);
-      return writePost("unpublish_post", slug, true, changes, dryRun, () =>
-        api.adminSend("PUT", `/api/admin/posts/${slug}`, { ...proposed, ...rev(current) }),
+      return writePost("unpublish_post", slug, current, rev, changes, dryRun, () =>
+        api.adminSend("PUT", `/api/admin/posts/${slug}`, { ...proposed, ...lock(current) }),
       );
     }),
   );
@@ -899,15 +918,17 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       description:
         "Archives a post: it leaves the site but stays in the store. Requires confirm: true together with dryRun: false; " +
         "otherwise returns what would change.",
-      inputSchema: { slug, confirm: z.boolean().optional().describe("Must be true to delete"), dryRun },
+      inputSchema: { slug, confirm: z.boolean().optional().describe("Must be true to delete"), rev: previewRev, dryRun },
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
-    safe(async ({ slug, confirm, dryRun }) => {
+    safe(async ({ slug, confirm, rev, dryRun }) => {
       const current = await loadPost(slug);
       if (!current) return fail(`No post "${slug}".`);
       const changes = diffFields(pick(current, POST_FIELDS), { ...pick(current, POST_FIELDS), status: "archived" }, POST_FIELDS);
-      if (dryRun) return writeResult({ dryRun, action: "delete_post", target: `post:${slug}`, exists: true, changes });
+      if (dryRun) return writeResult({ dryRun, action: "delete_post", target: `post:${slug}`, exists: true, changes, rev: revOf(current) });
       if (confirm !== true) return fail("delete_post needs confirm: true. Nothing was deleted.");
+      const refused = stale(rev, revOf(current));
+      if (refused) return refused;
       await api.adminSend("DELETE", `/api/admin/posts/${slug}`);
       return writeResult({ dryRun, action: "delete_post", target: `post:${slug}`, exists: true, changes });
     }),
@@ -941,11 +962,12 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
         links: z.array(link).max(8).optional(),
         order: z.number().int().optional(),
         status: z.enum(["published", "hidden"]).optional(),
+        rev: previewRev,
         dryRun,
       },
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    safe(async ({ slug, dryRun, ...fields }) => {
+    safe(async ({ slug, rev, dryRun, ...fields }) => {
       const current = await loadArea(slug);
       if (!current && !fields.title) return fail("A new area needs a title.");
       const defined = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
@@ -956,7 +978,9 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       const target = `collection:${slug}`;
       const changes = diffFields(current ? pick(current, AREA_FIELDS) : null, proposed, AREA_FIELDS);
       const action = current ? "update_area" : "create_area";
-      if (dryRun) return writeResult({ dryRun, action, target, exists: !!current, changes });
+      if (dryRun) return writeResult({ dryRun, action, target, exists: !!current, changes, rev: revOf(current) });
+      const refused = stale(rev, revOf(current));
+      if (refused) return refused;
       if (current && changes.length === 0) {
         return writeResult({ dryRun, action, target, exists: true, changes, note: "No change; nothing written." });
       }
@@ -973,15 +997,17 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       description:
         "Hides an area: posts keep referring to it, but it leaves the site. The `site` area cannot be removed. " +
         "Requires confirm: true together with dryRun: false.",
-      inputSchema: { slug, confirm: z.boolean().optional().describe("Must be true to delete"), dryRun },
+      inputSchema: { slug, confirm: z.boolean().optional().describe("Must be true to delete"), rev: previewRev, dryRun },
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
-    safe(async ({ slug, confirm, dryRun }) => {
+    safe(async ({ slug, confirm, rev, dryRun }) => {
       const current = await loadArea(slug);
       if (!current) return fail(`No area "${slug}".`);
       const changes = diffFields(pick(current, AREA_FIELDS), { ...pick(current, AREA_FIELDS), status: "hidden" }, AREA_FIELDS);
-      if (dryRun) return writeResult({ dryRun, action: "delete_area", target: `collection:${slug}`, exists: true, changes });
+      if (dryRun) return writeResult({ dryRun, action: "delete_area", target: `collection:${slug}`, exists: true, changes, rev: revOf(current) });
       if (confirm !== true) return fail("delete_area needs confirm: true. Nothing was deleted.");
+      const refused = stale(rev, revOf(current));
+      if (refused) return refused;
       await api.adminSend("DELETE", `/api/admin/collections/${slug}`);
       return writeResult({ dryRun, action: "delete_area", target: `collection:${slug}`, exists: true, changes });
     }),
@@ -1007,11 +1033,12 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
         key: contentKey,
         set: z.record(z.string().min(1).max(200), z.unknown()).optional(),
         data: z.unknown().optional().describe("The whole document, replacing the current one. Prefer `set`."),
+        rev: previewRev,
         dryRun,
       },
       annotations: WRITE,
     },
-    safe(async ({ key, set, data, dryRun }) => {
+    safe(async ({ key, set, data, rev, dryRun }) => {
       if (set === undefined && data === undefined) return fail("Give `set` (path edits) or `data` (the whole document).");
       if (set !== undefined && data !== undefined) return fail("Give `set` or `data`, not both.");
       const v = await loadContent(key);
@@ -1028,7 +1055,9 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       }
       const target = `content:${key}`;
       const out = { dryRun, action: "save_content_draft", target, exists: v.exists, changes };
-      if (dryRun) return writeResult({ ...out, changes: changes as never });
+      if (dryRun) return writeResult({ ...out, changes: changes as never, rev: revOf(v) });
+      const refused = stale(rev, revOf(v));
+      if (refused) return refused;
       if (changes.length === 0) return writeResult({ ...out, changes: [], note: "No change; nothing written." });
       const body = { data: next, ...(v._rev ? { _rev: v._rev } : {}) };
       await api.adminSend("PUT", `/api/admin/content/${key}/draft`, body);
@@ -1043,16 +1072,18 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       description:
         "Makes a content document's draft the live version (after the server checks it, and the other documents it points into). " +
         "The dry run shows what goes live: the difference between the published version and the draft. dryRun defaults to true.",
-      inputSchema: { key: contentKey, dryRun },
+      inputSchema: { key: contentKey, rev: previewRev, dryRun },
       annotations: DESTRUCTIVE,
     },
-    safe(async ({ key, dryRun }) => {
+    safe(async ({ key, rev, dryRun }) => {
       const v = await loadContent(key);
       if (v.draft == null) return fail(`${key} has no draft to publish. Save one with save_content_draft.`);
       const same = JSON.stringify(v.published) === JSON.stringify(v.draft);
       const changes = same ? [] : [{ field: key, lines: lineDiff(pretty(v.published), pretty(v.draft)) }];
       const out = { dryRun, action: "publish_content", target: `content:${key}`, exists: v.exists, changes };
-      if (dryRun) return writeResult(out);
+      if (dryRun) return writeResult({ ...out, rev: revOf(v) });
+      const refused = stale(rev, revOf(v));
+      if (refused) return refused;
       await api.adminSend("POST", `/api/admin/content/${key}/publish`, { data: v.draft, ...(v._rev ? { _rev: v._rev } : {}) });
       return writeResult({ ...out, note: "Published. It is live." });
     }),
@@ -1064,16 +1095,18 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       title: "Discard a content document's draft",
       description:
         "Throws away a content document's unpublished draft; the live version is untouched. Requires confirm: true together with dryRun: false.",
-      inputSchema: { key: contentKey, confirm: z.boolean().optional().describe("Must be true to discard"), dryRun },
+      inputSchema: { key: contentKey, confirm: z.boolean().optional().describe("Must be true to discard"), rev: previewRev, dryRun },
       annotations: DESTRUCTIVE,
     },
-    safe(async ({ key, confirm, dryRun }) => {
+    safe(async ({ key, confirm, rev, dryRun }) => {
       const v = await loadContent(key);
       if (v.draft == null) return fail(`${key} has no draft.`);
       const changes = [{ field: key, lines: lineDiff(pretty(v.draft), pretty(v.published)) }];
       const out = { dryRun, action: "discard_content_draft", target: `content:${key}`, exists: true, changes };
-      if (dryRun) return writeResult(out);
+      if (dryRun) return writeResult({ ...out, rev: revOf(v) });
       if (confirm !== true) return fail("discard_content_draft needs confirm: true. Nothing was discarded.");
+      const refused = stale(rev, revOf(v));
+      if (refused) return refused;
       await api.adminSend("DELETE", `/api/admin/content/${key}/draft?rev=${encodeURIComponent(v._rev ?? "")}`);
       return writeResult({ ...out, note: "Draft discarded." });
     }),
@@ -1089,16 +1122,17 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       title: "Change the site settings",
       description:
         "Changes the site settings, live at once (every save is a version; revert_settings undoes it). `set` is { dotted.path: value } " +
-        "against get_settings' `settings` (`home.sections.2.visible`, `theme.default`); or pass `settings` to replace them all. " +
+        "against get_settings' `settings` (`home.sections.2.visible`, `visuals.theme`); or pass `settings` to replace them all. " +
         "The server refuses a combination the design forbids and says why. dryRun defaults to true.",
       inputSchema: {
         set: z.record(z.string().min(1).max(200), z.unknown()).optional(),
         settings: z.unknown().optional().describe("The whole settings object. Prefer `set`."),
+        rev: previewRev,
         dryRun,
       },
       annotations: WRITE,
     },
-    safe(async ({ set, settings, dryRun }) => {
+    safe(async ({ set, settings, rev, dryRun }) => {
       if (set === undefined && settings === undefined) return fail("Give `set` (path edits) or `settings` (all of them).");
       if (set !== undefined && settings !== undefined) return fail("Give `set` or `settings`, not both.");
       const v = await api.adminGet<SettingsView>("/api/admin/settings");
@@ -1113,7 +1147,9 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
         changes = JSON.stringify(v.settings) === JSON.stringify(settings) ? [] : [{ field: "settings", lines: lineDiff(pretty(v.settings), pretty(settings)) }];
       }
       const out = { dryRun, action: "save_settings", target: "settings", exists: v._rev !== null, changes: changes as never };
-      if (dryRun) return writeResult(out);
+      if (dryRun) return writeResult({ ...out, rev: revOf(v) });
+      const refused = stale(rev, revOf(v));
+      if (refused) return refused;
       if (changes.length === 0) return writeResult({ ...out, note: "No change; nothing written." });
       await api.adminSend("PUT", "/api/admin/settings", { settings: next, ...(v._rev ? { _rev: v._rev } : {}) });
       return writeResult({ ...out, note: "Saved. It is live." });
@@ -1125,16 +1161,18 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
     {
       title: "Revert the site settings to an earlier version",
       description: "Puts an earlier settings version (from get_settings' history) back, as a new version. dryRun defaults to true.",
-      inputSchema: { version: z.number().int().min(0), dryRun },
+      inputSchema: { version: z.number().int().min(0), rev: previewRev, dryRun },
       annotations: DESTRUCTIVE,
     },
-    safe(async ({ version, dryRun }) => {
+    safe(async ({ version, rev, dryRun }) => {
       const v = await api.adminGet<SettingsView>("/api/admin/settings");
       const target = v.history.find((h) => h.version === version);
       if (!target) return fail(`No settings version ${version}. get_settings lists them.`);
       const changes = JSON.stringify(v.settings) === JSON.stringify(target.settings) ? [] : [{ field: "settings", lines: lineDiff(pretty(v.settings), pretty(target.settings)) }];
       const out = { dryRun, action: "revert_settings", target: "settings", exists: true, changes };
-      if (dryRun) return writeResult(out);
+      if (dryRun) return writeResult({ ...out, rev: revOf(v) });
+      const refused = stale(rev, revOf(v));
+      if (refused) return refused;
       await api.adminSend("POST", "/api/admin/settings/revert", { version, ...(v._rev ? { _rev: v._rev } : {}) });
       return writeResult({ ...out, note: `Reverted to version ${version}. It is live.` });
     }),
@@ -1170,11 +1208,12 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
           .nullable()
           .optional()
           .describe("Hebrew alt and caption; empty means the English is read"),
+        rev: previewRev,
         dryRun,
       },
       annotations: WRITE,
     },
-    safe(async ({ id, dryRun, ...fields }) => {
+    safe(async ({ id, rev, dryRun, ...fields }) => {
       const current = await loadMedia(id);
       if (!current) return fail(`No media "${id}".`);
       const defined = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
@@ -1183,7 +1222,9 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       if (defined.he && typeof defined.he === "object") proposed.he = { ...((before.he as object | null) ?? {}), ...(defined.he as object) };
       const changes = diffFields(before, proposed, MEDIA_FIELDS);
       const out = { dryRun, action: "update_media", target: `media:${id}`, exists: true, changes };
-      if (dryRun) return writeResult(out);
+      if (dryRun) return writeResult({ ...out, rev: revOf(current) });
+      const refused = stale(rev, revOf(current));
+      if (refused) return refused;
       if (changes.length === 0) return writeResult({ ...out, note: "No change; nothing written." });
       await api.adminSend("PUT", `/api/admin/media/${id}`, { ...proposed, _rev: current._rev });
       return writeResult(out);
@@ -1197,16 +1238,18 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       description:
         "Deletes a picture, icon or video and its files for good. Refused while anything uses it (list_media shows `usedBy`). " +
         "Requires confirm: true together with dryRun: false.",
-      inputSchema: { id: z.string().min(1).max(60), confirm: z.boolean().optional().describe("Must be true to delete"), dryRun },
+      inputSchema: { id: z.string().min(1).max(60), confirm: z.boolean().optional().describe("Must be true to delete"), rev: previewRev, dryRun },
       annotations: DESTRUCTIVE,
     },
-    safe(async ({ id, confirm, dryRun }) => {
+    safe(async ({ id, confirm, rev, dryRun }) => {
       const current = await loadMedia(id);
       if (!current) return fail(`No media "${id}".`);
       const used = (current.usedBy ?? []).map((u) => `${u.type}:${u.slug ?? u.id} (${u.field})`);
       const out = { dryRun, action: "delete_media", target: `media:${id}`, exists: true, changes: [] as never };
-      if (dryRun) return writeResult({ ...out, note: used.length ? `Dry run: would be refused, in use by ${used.join(", ")}.` : "Dry run: nothing was deleted. Call again with confirm: true and dryRun: false to delete." });
+      if (dryRun) return writeResult({ ...out, rev: revOf(current), note: used.length ? `Dry run: would be refused, in use by ${used.join(", ")}.` : "Dry run: nothing was deleted. Call again with confirm: true and dryRun: false to delete." });
       if (confirm !== true) return fail("delete_media needs confirm: true. Nothing was deleted.");
+      const refused = stale(rev, revOf(current));
+      if (refused) return refused;
       await api.adminSend("DELETE", `/api/admin/media/${id}?rev=${encodeURIComponent(current._rev)}`);
       return writeResult({ ...out, note: "Deleted." });
     }),
@@ -1232,25 +1275,27 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       description:
         "Says the Hebrew of one unit is still right although its English changed (clears `stale`), without rewriting it. " +
         "Only after reading the English and the Hebrew with get_translation. Not for areas or media.",
-      inputSchema: { type: translationType, id: itemId, path: z.string().min(1).max(200).describe("The unit's path, as get_translation gives it"), dryRun },
+      inputSchema: { type: translationType, id: itemId, path: z.string().min(1).max(200).describe("The unit's path, as get_translation gives it"), rev: previewRev, dryRun },
       annotations: WRITE,
     },
-    safe(async ({ type, id, path, dryRun }) => {
+    safe(async ({ type, id, path, rev: given, dryRun }) => {
       if (type === "area" || type === "media") return fail("Areas and media have no stale marker to clear.");
       const item = await loadTranslation(type, id);
       const unit = item?.units.find((u) => u.path === path);
       if (!item || !unit) return fail(`No unit "${path}" in ${type} "${id}". get_translation lists them.`);
       const out = { dryRun, action: "ack_translation", target: `${type}:${id}`, exists: true, changes: [{ field: path, before: unit.status, after: "translated" }] as never };
-      if (dryRun) return writeResult(out);
-      let rev: string;
+      let current: string;
       if (type === "post") {
         const post = await loadPost(id);
         if (!post) return fail(`No post "${id}".`);
-        rev = post._rev ?? "";
+        current = post._rev ?? "";
       } else {
-        rev = (await api.adminGet<{ _rev: string | null }>(`/api/admin/content/${type === "project" ? "projects" : type}`))._rev ?? "";
+        current = (await api.adminGet<{ _rev: string | null }>(`/api/admin/content/${type === "project" ? "projects" : type}`))._rev ?? "";
       }
-      await api.adminSend("POST", "/api/admin/translations/ack", { type, id, path, rev });
+      if (dryRun) return writeResult({ ...out, rev: current || "unsaved" });
+      const refused = stale(given, current || "unsaved");
+      if (refused) return refused;
+      await api.adminSend("POST", "/api/admin/translations/ack", { type, id, path, rev: current });
       return writeResult({ ...out, note: "Marked as still correct." });
     }),
   );
