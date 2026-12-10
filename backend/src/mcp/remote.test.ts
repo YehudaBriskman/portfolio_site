@@ -741,8 +741,8 @@ describe("scopes on /mcp", () => {
     expect(store.get("post:hello")!.status).toBe("published");
     await vi.waitFor(() => expect(byType("audit")).toHaveLength(1));
     expect(byType("audit")[0]).toMatchObject({
-      method: "PUT",
-      path: "/api/admin/posts/hello",
+      method: "POST",
+      path: "/api/admin/posts/hello/publish",
       status: 200,
       actor: { via: "mcp-oauth", client: "Claude Code (test)", login: OWNER.login },
     });
@@ -864,5 +864,57 @@ describe("revocation", () => {
     const res = await request(app).post("/mcp/oauth/revoke").type("form").send({ token: t.refresh_token, client_id: t.client.client_id });
     expect(res.status).toBe(200);
     expect((await rpc(app, "/mcp", "tools/list", {}, t.access_token)).status).toBe(401);
+  });
+});
+
+/* A published note changes for the public only on publish_post (#949). */
+describe("post tools on a published note (#949)", () => {
+  const HE = { title: "שלום", subtitle: "", excerpt: "", body: "גוף" };
+
+  async function writer() {
+    const app = createApp();
+    const t = await tokensFor(app, { write: true });
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const res = await rpc(app, "/mcp", "tools/call", { name, arguments: args }, t.access_token);
+      const text = res.body.result.content[0].text as string;
+      expect(res.body.result.isError, text).toBeFalsy();
+      return JSON.parse(text);
+    };
+    return call;
+  }
+
+  const stored = () => store.get("post:hello") as Record<string, any>;
+
+  beforeEach(() => {
+    store.set("post:hello", { ...stored(), status: "published", publishedAt: NOW, he: HE });
+  });
+
+  it("save_post_draft holds the change as a draft and leaves the live note alone", async () => {
+    const call = await writer();
+    const r = await call("save_post_draft", { slug: "hello", body: "new body", dryRun: false });
+    expect(r.note).toMatch(/draft/i);
+    expect(stored()).toMatchObject({ status: "published", body: "b", updatedAt: NOW });
+    expect(stored().draft).toMatchObject({ title: "Hello", body: "new body", he: { title: HE.title, body: HE.body } });
+  });
+
+  it("a second save builds on the draft, not on the live note", async () => {
+    const call = await writer();
+    await call("save_post_draft", { slug: "hello", body: "new body", dryRun: false });
+    const dry = await call("save_post_draft", { slug: "hello", title: "New title" });
+    expect(dry.changes).toEqual([{ field: "title", before: "Hello", after: "New title" }]);
+    await call("save_post_draft", { slug: "hello", title: "New title", dryRun: false });
+    expect(stored().draft).toMatchObject({ title: "New title", body: "new body" });
+    expect(stored().title).toBe("Hello");
+  });
+
+  it("publish_post shows the pending draft, then puts it live with its Hebrew", async () => {
+    const call = await writer();
+    await call("save_post_draft", { slug: "hello", body: "new body", dryRun: false });
+    const dry = await call("publish_post", { slug: "hello" });
+    expect(dry.changes).toEqual([{ field: "body", before: "b", after: "new body" }]);
+    expect(stored().body).toBe("b");
+
+    await call("publish_post", { slug: "hello", dryRun: false });
+    expect(stored()).toMatchObject({ status: "published", body: "new body", publishedAt: NOW, draft: null, he: { body: HE.body } });
   });
 });
