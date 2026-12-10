@@ -149,7 +149,7 @@ type PlainFieldProps = {
   hint?: string;
   value: string;
   mono?: boolean;
-  type?: "text" | "url" | "email";
+  type?: "text" | "url" | "email" | "date";
   inputMode?: "numeric";
   dir?: "ltr" | "auto";
   onChange: (next: string) => void;

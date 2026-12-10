@@ -133,7 +133,7 @@ const HE: Record<string, string> = {
   Status: "סטטוס",
   About: "בנושא",
   Source: "מקור",
-  "Checked on (YYYY-MM-DD)": "נבדק בתאריך (YYYY-MM-DD)",
+  "Checked on": "נבדק בתאריך",
   "The page at /story. English is required; Hebrew is optional and falls back to English, except in an interlude, which is written in both.":
     "העמוד ב־/story. אנגלית חובה; עברית אופציונלית וחוזרת לאנגלית, חוץ מאינטרלוד, שנכתב בשתיהן.",
   "The problem": "הבעיה",

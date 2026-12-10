@@ -265,7 +265,7 @@ export default function AdminProjects() {
                   <SelectField id={`project-claims-${i}-status`} path={`${base}.claims.${i}.status`} label="Status" value={c.status} options={CLAIM_STATUSES} onChange={(v) => set((d) => void (d.claims[i].status = v))} />
                   <SelectField id={`project-claims-${i}-about`} path={`${base}.claims.${i}.about`} label="About" value={c.about} options={CLAIM_SUBJECTS} onChange={(v) => set((d) => void (d.claims[i].about = v))} />
                   <PlainField id={`project-claims-${i}-source`} path={`${base}.claims.${i}.source`} label="Source" type="url" mono dir="ltr" value={c.source ?? ""} onChange={(v) => set((d) => void (d.claims[i].source = orNull(v)))} />
-                  <PlainField id={`project-claims-${i}-checked`} path={`${base}.claims.${i}.checkedAt`} label="Checked on (YYYY-MM-DD)" mono dir="ltr" value={c.checkedAt ?? ""} onChange={(v) => set((d) => void (d.claims[i].checkedAt = orNull(v)))} />
+                  <PlainField id={`project-claims-${i}-checked`} path={`${base}.claims.${i}.checkedAt`} label="Checked on" type="date" mono dir="ltr" value={c.checkedAt ?? ""} onChange={(v) => set((d) => void (d.claims[i].checkedAt = orNull(v)))} />
                 </>
               )}
             </ListField>
