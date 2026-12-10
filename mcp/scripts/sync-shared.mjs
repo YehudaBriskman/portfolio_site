@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(here, "../src");
 const DEST = path.resolve(here, "../../backend/src/mcp/shared");
-const FILES = ["api.ts", "diff.ts", "projects.ts", "revisions.ts", "tools.ts"];
+const FILES = ["api.ts", "diff.ts", "language.ts", "projects.ts", "revisions.ts", "tools.ts"];
 const banner = (f) =>
   `// GENERATED from mcp/src/${f} by mcp/scripts/sync-shared.mjs. Edit that file and rerun the script.\n`;
 

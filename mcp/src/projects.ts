@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { PortfolioApi } from "./api.js";
 import { diffFields } from "./diff.js";
+import { englishWarnings } from "./language.js";
 import { dryRun, fail, json, previewRev, revOf, safe, stale, type ToolAccess } from "./tools.js";
 
 /*
@@ -148,7 +149,8 @@ export function registerProjectTools(server: McpServer, api: PortfolioApi, acces
       const changes = diffFields(before, after, FIELDS);
       const kept = new Set(hebrewIn(after));
       const droppedHebrew = hebrewIn(before).filter((he) => !kept.has(he));
-      const out = { dryRun: dry, action: "patch_project", target: `project:${slug}`, rev: current, changes, ...(droppedHebrew.length ? { droppedHebrew } : {}) };
+      const warnings = Object.entries(patch).flatMap(([k, v]) => englishWarnings(v, k));
+      const out = { ...(warnings.length ? { warnings } : {}), dryRun: dry, action: "patch_project", target: `project:${slug}`, rev: current, changes, ...(droppedHebrew.length ? { droppedHebrew } : {}) };
       if (dry) return json({ ...out, note: changes.length ? "Dry run: nothing was written. Call again with this rev and dryRun: false." : "Dry run: nothing would change." });
       if (!changes.length) return json({ ...out, note: "No change; nothing written." });
 
