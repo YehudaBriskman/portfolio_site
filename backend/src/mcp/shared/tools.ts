@@ -4,6 +4,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { ApiError, type PortfolioApi } from "./api.js";
 import { diffFields, lineDiff } from "./diff.js";
+import { englishWarnings, hebrewWarnings } from "./language.js";
 import { registerProjectTools } from "./projects.js";
 import { registerRevisionTools } from "./revisions.js";
 
@@ -47,6 +48,7 @@ export const ADMIN_READ_TOOLS = [
   "list_media",
   "list_translations",
   "get_translation",
+  "get_glossary",
   "list_revisions",
 ] as const;
 export const ADMIN_TOOLS = [
@@ -78,6 +80,7 @@ export const ADMIN_TOOLS = [
   "get_translation",
   "put_translation",
   "ack_translation",
+  "get_glossary",
   "list_revisions",
   "restore_revision",
 ] as const;
@@ -219,6 +222,20 @@ export function pending(p: AdminPost): Record<string, unknown> {
   return { ...pick((p.draft ?? p) as Record<string, unknown>, CONTENT_FIELDS), publishedAt: p.draft?.publishedAt ?? p.publishedAt };
 }
 
+type Link = { label: string; url: string };
+
+/* A note's Hebrew link labels are keyed by position: move each with its link (#950). */
+function moveLinkLabels(he: Record<string, unknown>, was: Link[], next: Link[]) {
+  const out = Object.fromEntries(Object.entries(he).filter(([k]) => !k.startsWith("links.")));
+  next.forEach((l, i) => {
+    const same = was.findIndex((w) => w.label === l.label);
+    const from = same >= 0 ? same : was[i]?.url === l.url ? i : -1;
+    const label = from >= 0 ? he[`links.${from}.label`] : undefined;
+    if (label !== undefined) out[`links.${i}.label`] = label;
+  });
+  return out;
+}
+
 /* ------------------------------------------------------ path editing -- */
 
 const UNSAFE = new Set(["__proto__", "constructor", "prototype"]);
@@ -357,6 +374,7 @@ type WriteResult = {
   exists: boolean;
   changes: ReturnType<typeof diffFields>;
   rev?: string;
+  warnings?: { rule: string; path: string }[];
   note?: string;
   result?: unknown;
 };
@@ -499,16 +517,18 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
     dry: boolean,
     write: () => Promise<{ post: AdminPost }>,
     note?: string,
+    warnings: { rule: string; path: string }[] = [],
   ) {
     const target = `post:${slug}`;
     const exists = !!current;
     const rev = revOf(current);
-    if (dry) return writeResult({ dryRun: dry, action, target, exists, changes, rev });
+    const advice = warnings.length ? { warnings } : {};
+    if (dry) return writeResult({ dryRun: dry, action, target, exists, changes, rev, ...advice });
     const refused = stale(given, rev);
     if (refused) return refused;
     if (exists && changes.length === 0) return writeResult({ dryRun: dry, action, target, exists, changes, note: "No change; nothing written." });
     const { post } = await write();
-    return writeResult({ dryRun: false, action, target, exists, changes, note, result: { slug: post.slug, status: post.status, updatedAt: post.updatedAt, hasDraft: !!post.draft } });
+    return writeResult({ dryRun: false, action, target, exists, changes, note, ...advice, result: { slug: post.slug, status: post.status, updatedAt: post.updatedAt, hasDraft: !!post.draft } });
   }
   const lock = (p: AdminPost | null) => (p?._rev ? { _rev: p._rev } : {});
 
@@ -673,6 +693,17 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
   );
 
 
+  /* The same glossary for a client that does not read MCP resources (#950). */
+  server.registerTool(
+    "get_glossary",
+    {
+      title: "Read the Hebrew glossary",
+      description: "How the site writes Hebrew, as the glossary://he resource. Read it before put_translation.",
+      annotations: ro,
+    },
+    safe(async () => json(await api.adminGet("/api/admin/translations/glossary"))),
+  );
+
   /* Hidden areas too, which the public list does not show. */
   server.registerTool(
     "admin_list_areas",
@@ -825,7 +856,7 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
           : live
             ? `Written LIVE: ${type === "area" ? "areas" : "media"} have no draft, so the Hebrew is on the site now.`
             : "Written to the draft. The owner publishes it from the admin.";
-      return json({ dryRun, ...(dryRun ? { rev: current || "unsaved" } : {}), action: "put_translation", target: res.target, changes: res.changes, warnings: res.warnings, note });
+      return json({ dryRun, ...(dryRun ? { rev: current || "unsaved" } : {}), action: "put_translation", target: res.target, changes: res.changes, warnings: [...res.warnings, ...hebrewWarnings(res.changes)], note });
     }),
   );
 
@@ -860,7 +891,9 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       const base: Record<string, unknown> = current
         ? pending(current)
         : { subtitle: null, excerpt: "", body: "", tags: [], collection: "site", coverImage: null, links: [], publishedAt: null, featured: null };
-      const content = { ...base, ...defined };
+      const content: Record<string, unknown> = { ...base, ...defined };
+      if (fields.links && base.he) content.he = moveLinkLabels(base.he as Record<string, unknown>, (base.links ?? []) as Link[], fields.links);
+      const warnings = Object.entries(defined).flatMap(([k, v]) => englishWarnings(v, k));
       const status = current?.status ?? "draft";
       const changes = diffFields(current ? { ...base, status } : null, { ...content, status }, POST_FIELDS);
       return writePost(
@@ -872,6 +905,7 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
         dryRun,
         () => api.adminSend("PUT", `/api/admin/posts/${slug}/draft`, { ...content, ...lock(current) }),
         status === "published" ? "Saved as a draft. The live post is unchanged until publish_post." : undefined,
+        warnings,
       );
     }),
   );
@@ -1064,8 +1098,11 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       const paths = Object.keys(set ?? {});
       const mine = set ? ignored.filter((i) => paths.some((p) => `${i}.`.startsWith(`${p}.`) || `${p}.`.startsWith(`${i}.`))) : ignored;
       if (mine.length) return fail(`Not part of ${key}: ${mine.join(", ")}. Nothing was written.`);
+      const written = set ? Object.entries(set).flatMap(([p, v]) => englishWarnings(v, p)) : englishWarnings(data, key);
+      /* A path that ends in `.he` is Hebrew on purpose. */
+      const warnings = written.filter((w) => !w.path.split(".").includes("he"));
       const target = `content:${key}`;
-      const out = { dryRun, action: "save_content_draft", target, exists: v.exists, changes };
+      const out = { ...(warnings.length ? { warnings } : {}), dryRun, action: "save_content_draft", target, exists: v.exists, changes };
       if (dryRun) return writeResult({ ...out, changes: changes as never, rev: revOf(v) });
       const refused = stale(rev, revOf(v));
       if (refused) return refused;

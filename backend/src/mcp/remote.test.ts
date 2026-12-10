@@ -285,7 +285,7 @@ const toolNames = async (app: ReturnType<typeof createApp>, path: string, token?
 };
 
 const PUBLIC = ["get_area", "get_post", "list_activity", "list_areas", "list_posts", "list_tags"];
-const ADMIN_READ = ["admin_get_post", "admin_list_areas", "admin_list_posts", "get_content", "get_project", "get_settings", "get_translation", "list_content", "list_media", "list_revisions", "list_translations", "read_audit_log"];
+const ADMIN_READ = ["admin_get_post", "admin_list_areas", "admin_list_posts", "get_content", "get_glossary", "get_project", "get_settings", "get_translation", "list_content", "list_media", "list_revisions", "list_translations", "read_audit_log"];
 
 /* ---------------------------------------------------------------- tests -- */
 
@@ -1122,5 +1122,54 @@ describe("published history and the content check (#949)", () => {
     const dry = await call("save_content_draft", { key: "projects", set: { "items.0.title": "ok" } });
     expect(await raw("save_content_draft", { ...typo, dryRun: false, rev: dry.rev })).toMatchObject({ isError: true });
     expect(store.get("content:projects")).toBeUndefined();
+  });
+});
+
+describe("bilingual checks (#950)", () => {
+  async function session() {
+    const app = createApp();
+    const t = await tokensFor(app, { write: true });
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const res = await rpc(app, "/mcp", "tools/call", { name, arguments: args }, t.access_token);
+      const text = res.body.result.content[0].text as string;
+      expect(res.body.result.isError, text).toBeFalsy();
+      return JSON.parse(text);
+    };
+    const apply = async (name: string, args: Record<string, unknown>) => call(name, { ...args, dryRun: false, rev: (await call(name, args)).rev });
+    return { call, apply };
+  }
+  const rules = (r: { warnings?: { rule: string; path: string }[] }) => (r.warnings ?? []).map((w) => `${w.rule}:${w.path}`);
+
+  it("get_glossary reads the glossary for clients without resources", async () => {
+    const { call } = await session();
+    const r = await call("get_glossary", {});
+    expect(r.glossary.terms.length).toBeGreaterThan(5);
+  });
+
+  it("put_translation warns of Hebrew that is not Hebrew, and of another version number", async () => {
+    const { call } = await session();
+    await call("get_project", { slug: "windom" });
+    const r = await call("put_translation", { type: "project", id: "windom", units: { fact: "Every new tab is a dashboard", status: "גרסה 9.9" } });
+    expect(rules(r)).toContain("not-hebrew:fact");
+    expect(rules(r)).toContain("version-mismatch:status");
+  });
+
+  it("warns of Hebrew written into an English field", async () => {
+    const { call } = await session();
+    expect(rules(await call("patch_project", { slug: "windom", fact: "לוח בקרה" }))).toEqual(["hebrew-in-english:fact"]);
+    expect(rules(await call("save_post_draft", { slug: "hello", title: "שלום" }))).toEqual(["hebrew-in-english:title"]);
+    expect(rules(await call("save_content_draft", { key: "projects", set: { "items.0.fact.en": "לוח" } }))).toEqual(["hebrew-in-english:items.0.fact.en"]);
+    expect((await call("patch_project", { slug: "windom", fact: "A fact" })).warnings).toBeUndefined();
+  });
+
+  it("keeps a link's Hebrew label with its link when post links move", async () => {
+    const links = [
+      { label: "One", url: "https://one.example" },
+      { label: "Two", url: "https://two.example" },
+    ];
+    store.set("post:hello", { ...(store.get("post:hello") as object), links, he: { title: "", subtitle: "", excerpt: "", body: "", "links.0.label": "אחת", "links.1.label": "שתיים" } });
+    const { apply } = await session();
+    await apply("save_post_draft", { slug: "hello", links: [links[1], links[0]] });
+    expect((store.get("post:hello") as any).he).toMatchObject({ "links.0.label": "שתיים", "links.1.label": "אחת" });
   });
 });
