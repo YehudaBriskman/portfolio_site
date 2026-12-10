@@ -139,7 +139,7 @@ export const LINES: Record<string, string> = {
   icaros: "A learning project: a React front end on a Node.js and MongoDB back end.",
   "programming-with-yehuda": "A learning project, written to practise React and Node.",
   windom: "Published in the Chrome Web Store: a review, a privacy policy, an update channel.",
-  bothy: "Open source. The install has to work on a machine its author has never seen.",
+  bothy: "Source available. The install has to work on a machine its author has never seen.",
   "portfolio-site": "Released by tag: a push to main reaches preprod, and only a tag reaches this site.",
   "oci-free": "The machine under this site, written down so it can be built again.",
 };

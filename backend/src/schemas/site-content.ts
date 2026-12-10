@@ -77,7 +77,7 @@ export const textOrString = (max: number) =>
  * site reads: a project in it is not counted as live. A release tag
  * (`v1.2.0`) is a name and stays as written.
  */
-export const STATE_KEYS = ["live", "in-use", "open-source", "in-progress", "released", "archive"] as const;
+export const STATE_KEYS = ["live", "in-use", "open-source", "source-available", "in-progress", "released", "archive"] as const;
 export type StateKey = (typeof STATE_KEYS)[number];
 
 /** A stored state, as its key when it is one: "In use" and "in-use" are both `in-use`. */

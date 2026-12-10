@@ -163,7 +163,7 @@ const SETTLED: Gesture = { origin: "50% 0%", lift: -58, tip: -13, swing: 0, shri
 function gestureFor(state: string): Gesture {
   const s = stateKey(state);
   if (s === "in-use") return PLACED;
-  if (s === "open-source") return OPENED;
+  if (s === "open-source" || s === "source-available") return OPENED;
   return SETTLED;
 }
 
