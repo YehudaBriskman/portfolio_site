@@ -31,8 +31,8 @@ All in this repository. There is no separate MCP service or store.
 
 | Content | Read | Write | Draft before live | Earlier versions kept |
 |---|---|---|---|---|
-| Posts | `admin_list_posts`, `admin_get_post` | `save_post_draft`, `publish_post`, `unpublish_post`, `delete_post` (archive) | yes | no |
-| `projects`, `story`, `site-copy` | `list_content`, `get_content` | `save_content_draft`, `publish_content`, `discard_content_draft` | yes | no |
+| Posts | `admin_list_posts`, `admin_get_post` | `save_post_draft`, `publish_post`, `unpublish_post`, `delete_post` (archive) | yes | yes (since #949) |
+| `projects`, `story`, `site-copy` | `list_content`, `get_content` | `save_content_draft`, `publish_content`, `discard_content_draft` | yes | yes (since #949) |
 | Areas | `admin_list_areas` | `save_area`, `delete_area` (hide), `sync_area` | no, live at once | no |
 | Settings | `get_settings` | `save_settings`, `revert_settings` | no, live at once | yes |
 | Media words | `list_media` | `update_media`, `delete_media` (permanent) | no, live at once | no |
@@ -42,8 +42,7 @@ All in this repository. There is no separate MCP service or store.
 
 | Gap | Issue |
 |---|---|
-| `save_content_draft` has no server-side dry run: a misspelled key shows as a change, and the schema then drops it silently | #949 |
-| Content documents and posts keep no published history, so a publish cannot be rolled back | #949 |
+| Areas and media words keep no earlier versions | not planned |
 | The glossary is a resource only; clients that do not read MCP resources never see it | #950 |
 | Wrong-language text is not detected | #950 |
 | One `description` / `problem` / `role` / `outcome` per project; no vision, differentiation, evolution or release-note fields | #951 |

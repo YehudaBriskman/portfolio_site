@@ -292,7 +292,7 @@ export const mediaStore = {
    */
   async referrers(): Promise<Array<{ _id: string; type?: string; title?: string; slug?: string; key?: string; json: string }>> {
     // Every page: a reference past a cap would let a used item be deleted.
-    const docs = await findEvery<Record<string, unknown>>({ type: { $nin: ["media", "audit", "apitoken"] } }, 1000);
+    const docs = await findEvery<Record<string, unknown>>({ type: { $nin: ["media", "audit", "apitoken", "revision"] } }, 1000);
     return docs.map((d) => ({
       _id: String(d._id),
       type: typeof d.type === "string" ? d.type : undefined,

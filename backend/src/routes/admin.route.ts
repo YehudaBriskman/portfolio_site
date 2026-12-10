@@ -20,6 +20,8 @@ import { z } from "zod";
 import { fetchRepoStats } from "../services/github.js";
 import { denyTokensOnSessionOnlyAreas, requireProxySession } from "../middlewares/requireAdmin.js";
 import { readAudit } from "../services/audit.js";
+import { keepRevision } from "../services/revisions.js";
+import adminRevisionsRoutes from "./admin-revisions.route.js";
 import { grantDocId, grantLive, revokeGrant, type McpGrantDoc } from "../mcp/oauth/provider.js";
 import { httpUrl } from "../schemas/content.js";
 import mediaRoutes from "./media.admin.route.js";
@@ -41,7 +43,7 @@ import campaignRoutes from "../campaigns/route.js";
 import adminTranslationsRoutes from "./admin-translations.route.js";
 import { COLLECTION_FIELDS, stampHebrewMeta, stampTexts } from "../schemas/i18n.js";
 import { stampContentModified } from "../services/content-modified.js";
-import { fromContent, planPublish, postVersions, stampPost } from "../services/publishPlan.js";
+import { fromContent, liveContent, planPublish, postVersions, sameContent, stampPost } from "../services/publishPlan.js";
 
 const COLLECTION_HE_FIELDS = COLLECTION_FIELDS.map((f) => f.field);
 
@@ -131,6 +133,7 @@ router.get("/me", (req, res) => res.json({ ok: true, ...req.admin }));
 
 /* The site's own content (#163): projects, the story, the site copy. */
 router.use("/content", adminContentRoutes);
+router.use("/revisions", adminRevisionsRoutes);
 
 /* The site's settings (#254): section order and visibility, the visual defaults. */
 router.use("/settings", adminSettingsRoutes);
@@ -240,6 +243,7 @@ router.put(
       return res.status(400).json({ ok: false, error: "invalid document", details: ok.error.flatten() });
     }
     doc.contentMod = stampContentModified(existing, doc, now).contentMod;
+    await keepLive(existing, doc);
     try {
       const put = await couch.put<{ rev?: string }>(doc._id!, doc);
       /* The revision the store now holds, so the editor's next write names it. */
@@ -308,10 +312,19 @@ function conflict(res: import("express").Response) {
 }
 
 
+/* A write that changes what a published note shows keeps what it showed (#949). */
+async function keepLive(before: Post | null, after: Post) {
+  if (before?.status !== "published") return;
+  const was = liveContent(before);
+  const next = liveContent(after);
+  if (!sameContent(was, next)) await keepRevision(before._id!, was, next);
+}
+
 async function store(res: import("express").Response, doc: Post, before: Post | null) {
   const ok = PostSchema.safeParse(doc);
   if (!ok.success) return res.status(400).json({ ok: false, error: "invalid document", details: ok.error.flatten() });
   doc.contentMod = stampContentModified(before, doc, doc.updatedAt).contentMod;
+  await keepLive(before, doc);
   try {
     const put = await couch.put<{ rev?: string }>(doc._id!, doc);
     if (put?.rev) doc._rev = put.rev;

@@ -70,7 +70,7 @@ function fakeApi(routes: Record<string, [number, unknown]>) {
     const hit = routes[`${method} ${u.pathname}`] ?? [404, { ok: false, error: "Not Found" }];
     return new Response(JSON.stringify(hit[1]), { status: hit[0], headers: { "Content-Type": "application/json" } });
   };
-  return { calls, fetchImpl, writes: () => calls.filter((c) => c.method !== "GET") };
+  return { calls, fetchImpl, writes: () => calls.filter((c) => c.method !== "GET" && !c.path.endsWith("/check")) };
 }
 
 async function connect(token: string | null, routes: Record<string, [number, unknown]> = {}) {
@@ -510,6 +510,7 @@ describe("content, settings, media", () => {
   const PROJECTS = { items: [{ slug: "windom", title: { en: "WindoM", he: "WindoM" }, links: [{ url: "https://a.test" }] }] };
   const content = (draft: unknown = null) => ({
     "GET /api/admin/content/projects": [200, { ok: true, key: "projects", exists: true, _rev: "4-c", published: PROJECTS, draft, updatedAt: null, publishedAt: null, source: "admin" }] as [number, unknown],
+    "POST /api/admin/content/projects/check": [200, { ok: true, ignored: [] }] as [number, unknown],
     "PUT /api/admin/content/projects/draft": [200, { ok: true }] as [number, unknown],
     "POST /api/admin/content/projects/publish": [200, { ok: true }] as [number, unknown],
     "DELETE /api/admin/content/projects/draft": [200, { ok: true }] as [number, unknown],
