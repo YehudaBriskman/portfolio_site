@@ -19,7 +19,7 @@ MCP client — can read the site and, with a token, edit it.
 
 The tool definitions live in `src/tools.ts` and both transports use them. The
 backend's Docker build context is `backend/` alone, so it carries a generated
-copy in `backend/src/mcp/shared/`. After editing `src/api.ts`, `src/diff.ts` or
+copy in `backend/src/mcp/shared/`. After editing `src/api.ts`, `src/diff.ts`, `src/projects.ts` or
 `src/tools.ts`, run
 
 ```sh
@@ -51,6 +51,7 @@ optimistic lock and audit log as the admin UI.
 |---|---|
 | `admin_list_posts`, `admin_get_post` | Every post, drafts included |
 | `save_post_draft` | Create a post as a draft, or update fields of one. On a published post the change waits as a draft; the live post is unchanged. Never changes status |
+| `get_project`, `patch_project` | One project by slug: read it, or change named English fields into the `projects` draft. Applying needs the `rev` of the dry run |
 | `publish_post` / `unpublish_post` | The only tools that change what the public sees of a post. `publish_post` puts the pending draft live, English and Hebrew |
 | `delete_post` | Archive a post. Needs `confirm: true` |
 | `save_area` | Create or update an area |

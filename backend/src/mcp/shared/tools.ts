@@ -4,6 +4,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { ApiError, type PortfolioApi } from "./api.js";
 import { diffFields, lineDiff } from "./diff.js";
+import { registerProjectTools } from "./projects.js";
 
 /*
  * Shared by both transports: stdio (src/server.ts, a ptk_ token over HTTP)
@@ -39,6 +40,7 @@ export const ADMIN_READ_TOOLS = [
   "admin_list_areas",
   "list_content",
   "get_content",
+  "get_project",
   "get_settings",
   "read_audit_log",
   "list_media",
@@ -59,6 +61,8 @@ export const ADMIN_TOOLS = [
   "admin_list_areas",
   "list_content",
   "get_content",
+  "get_project",
+  "patch_project",
   "save_content_draft",
   "publish_content",
   "discard_content_draft",
@@ -735,6 +739,8 @@ export function registerTools(server: McpServer, api: PortfolioApi, access: Tool
       return json({ settings: r.settings, version: r.version, updatedAt: r.updatedAt, history: r.history.map((h) => ({ version: h.version, at: h.at })) });
     }),
   );
+
+  registerProjectTools(server, api, access);
 
   if (access === "read") return;
 
