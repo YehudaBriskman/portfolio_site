@@ -10,6 +10,10 @@
  * unpublished drafts.
  */
 
+import { untranslated } from "./language.js";
+
+export { untranslated };
+
 export type Severity = "high" | "medium" | "low";
 export type Finding = { id: string; severity: Severity; source: string; message: string };
 
@@ -31,17 +35,6 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 /* Gone for sure. Any other refusal (a bot wall, a rate limit, a blip) proves nothing. */
 const GONE = new Set([404, 410]);
 const USER_AGENT = "portfolio-freshness-audit";
-
-/* Every `{ en }` without Hebrew, by its path; a list item by its slug or id. */
-export function untranslated(value: unknown, path: string): string[] {
-  if (!value || typeof value !== "object") return [];
-  const o = value as Record<string, unknown>;
-  if (typeof o.en === "string") return typeof o.he === "string" && o.he.trim() ? [] : [path];
-  return Object.entries(o).flatMap(([k, v]) => {
-    const name = Array.isArray(value) ? ((v as { slug?: string; id?: string })?.slug ?? (v as { id?: string })?.id ?? k) : k;
-    return untranslated(v, `${path}.${name}`);
-  });
-}
 
 const repoOf = (url: string) => /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(url)?.[1];
 const version = (s: string) => /\bv?(\d+\.\d+(?:\.\d+)?)\b/.exec(s)?.[1];

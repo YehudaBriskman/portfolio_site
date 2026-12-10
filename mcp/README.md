@@ -54,6 +54,7 @@ optimistic lock and audit log as the admin UI.
 | `get_project`, `patch_project` | One project by slug: read it, or change named English fields into the `projects` draft. Applying needs the `rev` of the dry run |
 | `list_revisions`, `restore_revision` | The versions a publish replaced; restoring saves one as a draft, to publish as usual |
 | `get_glossary` | The Hebrew glossary, for a client that does not read MCP resources |
+| `check_project` | One project: unpublished fields, text with no Hebrew, claims without a source or not checked for six months |
 | `publish_post` / `unpublish_post` | The only tools that change what the public sees of a post. `publish_post` puts the pending draft live, English and Hebrew |
 | `delete_post` | Archive a post. Needs `confirm: true` |
 | `save_area` | Create or update an area |

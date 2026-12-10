@@ -36,7 +36,7 @@ import {
   Section,
   TextField,
 } from "@/components/admin/content/Fields";
-import { FIELD_KINDS, ProjectsContentSchema, type Project, type ProjectsContent, type Text } from "@/content/schema";
+import { CLAIM_STATUSES, CLAIM_SUBJECTS, DECISION_KINDS, FIELD_KINDS, ProjectsContentSchema, type Project, type ProjectsContent, type Text } from "@/content/schema";
 
 /*
  * /admin/projects (#163): every project the site shows, in the shape
@@ -65,6 +65,10 @@ const blank = (order: number): Project => ({
   role: null,
   outcome: null,
   decisions: [],
+  solution: null,
+  differentiation: null,
+  evolution: [],
+  claims: [],
   order,
   storyLine: { en: "" },
 });
@@ -221,6 +225,51 @@ export default function AdminProjects() {
             </ListField>
           ),
           problem: <TextField id="project-problem" path={`${base}.problem`} label="The problem" multiline nullable value={p.problem} onChange={(t) => set((d) => void (d.problem = t))} />,
+          solution: <TextField id="project-solution" path={`${base}.solution`} label="The solution" multiline nullable value={p.solution} onChange={(t) => set((d) => void (d.solution = t))} />,
+          differentiation: <TextField id="project-differentiation" path={`${base}.differentiation`} label="What sets it apart" multiline nullable value={p.differentiation} onChange={(t) => set((d) => void (d.differentiation = t))} />,
+          evolution: (
+            <ListField
+              id="project-evolution"
+              path={`${base}.evolution`}
+              legend="How it grew"
+              items={p.evolution ?? []}
+              name={(s) => s.what.en.slice(0, 40) || "New step"}
+              make={() => ({ when: "", what: { en: "" } })}
+              max={8}
+              addLabel="Add a step"
+              onChange={(next) => set((d) => void (d.evolution = next))}
+            >
+              {(s, i) => (
+                <>
+                  <PlainField id={`project-evolution-${i}-when`} path={`${base}.evolution.${i}.when`} label="When" value={s.when} onChange={(v) => set((d) => void (d.evolution[i].when = v))} />
+                  <TextField id={`project-evolution-${i}-what`} path={`${base}.evolution.${i}.what`} label="What changed" value={s.what} onChange={(t) => set((d) => void (d.evolution[i].what = req(t)))} />
+                </>
+              )}
+            </ListField>
+          ),
+          claims: (
+            <ListField
+              id="project-claims"
+              path={`${base}.claims`}
+              legend="Claims and sources (never public)"
+              items={p.claims ?? []}
+              name={(c) => c.text.slice(0, 40) || "New claim"}
+              make={() => ({ text: "", status: "hypothesis" as const, about: "other" as const, source: null, checkedAt: null })}
+              max={20}
+              addLabel="Add a claim"
+              onChange={(next) => set((d) => void (d.claims = next))}
+            >
+              {(c, i) => (
+                <>
+                  <PlainField id={`project-claims-${i}-text`} path={`${base}.claims.${i}.text`} label="Claim" value={c.text} onChange={(v) => set((d) => void (d.claims[i].text = v))} />
+                  <SelectField id={`project-claims-${i}-status`} path={`${base}.claims.${i}.status`} label="Status" value={c.status} options={CLAIM_STATUSES} onChange={(v) => set((d) => void (d.claims[i].status = v))} />
+                  <SelectField id={`project-claims-${i}-about`} path={`${base}.claims.${i}.about`} label="About" value={c.about} options={CLAIM_SUBJECTS} onChange={(v) => set((d) => void (d.claims[i].about = v))} />
+                  <PlainField id={`project-claims-${i}-source`} path={`${base}.claims.${i}.source`} label="Source" type="url" mono dir="ltr" value={c.source ?? ""} onChange={(v) => set((d) => void (d.claims[i].source = orNull(v)))} />
+                  <PlainField id={`project-claims-${i}-checked`} path={`${base}.claims.${i}.checkedAt`} label="Checked on" type="date" mono dir="ltr" value={c.checkedAt ?? ""} onChange={(v) => set((d) => void (d.claims[i].checkedAt = orNull(v)))} />
+                </>
+              )}
+            </ListField>
+          ),
           role: <TextField id="project-role" path={`${base}.role`} label="My role" multiline nullable value={p.role} onChange={(t) => set((d) => void (d.role = t))} />,
           outcome: <TextField id="project-outcome" path={`${base}.outcome`} label="The outcome" multiline nullable value={p.outcome} onChange={(t) => set((d) => void (d.outcome = t))} />,
           decisions: (
@@ -230,7 +279,7 @@ export default function AdminProjects() {
               legend="Decisions"
               items={p.decisions}
               name={(dc) => dc.title.en.slice(0, 40) || "New decision"}
-              make={() => ({ title: { en: "" }, body: { en: "" } })}
+              make={(): Project["decisions"][number] => ({ title: { en: "" }, body: { en: "" } })}
               max={8}
               addLabel="Add a decision"
               onChange={(next) => set((d) => void (d.decisions = next))}
@@ -238,6 +287,14 @@ export default function AdminProjects() {
               {(dc, i) => (
                 <>
                   <TextField id={`project-decisions-${i}-title`} path={`${base}.decisions.${i}.title`} label="Title" value={dc.title} onChange={(t) => set((d) => void (d.decisions[i].title = req(t)))} />
+                  <SelectField
+                    id={`project-decisions-${i}-kind`}
+                    path={`${base}.decisions.${i}.kind`}
+                    label="Kind"
+                    value={dc.kind ?? "general"}
+                    options={["general", ...DECISION_KINDS] as const}
+                    onChange={(v) => set((d) => void (d.decisions[i].kind = v === "general" ? undefined : v))}
+                  />
                   <TextField id={`project-decisions-${i}-body`} path={`${base}.decisions.${i}.body`} label="Body" multiline value={dc.body} onChange={(t) => set((d) => void (d.decisions[i].body = req(t)))} />
                 </>
               )}
@@ -303,9 +360,13 @@ export default function AdminProjects() {
                     {f.tech}
                     {f.highlights}
                     {f.problem}
+                    {f.solution}
+                    {f.differentiation}
                     {f.role}
                     {f.outcome}
+                    {f.evolution}
                     {f.decisions}
+                    {f.claims}
                     {f.preview}
                   </Section>
                 </div>
@@ -373,9 +434,13 @@ export default function AdminProjects() {
                       {f.tech}
                       {f.highlights}
                       {f.problem}
+                      {f.solution}
+                      {f.differentiation}
                       {f.role}
                       {f.outcome}
+                      {f.evolution}
                       {f.decisions}
+                      {f.claims}
                       {f.preview}
                     </Section>
                   </div>

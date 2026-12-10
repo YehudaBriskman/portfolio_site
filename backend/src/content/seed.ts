@@ -126,6 +126,10 @@ export const CONTENT_SEED: unknown = {
             }
           }
         ],
+        "solution": null,
+        "differentiation": null,
+        "evolution": [],
+        "claims": [],
         "order": 10,
         "storyLine": {
           "en": "Published in the Chrome Web Store: a review, a privacy policy, an update channel.",
@@ -245,6 +249,10 @@ export const CONTENT_SEED: unknown = {
             }
           }
         ],
+        "solution": null,
+        "differentiation": null,
+        "evolution": [],
+        "claims": [],
         "order": 11,
         "storyLine": {
           "en": "Open source. The install has to work on a machine its author has never seen.",
@@ -365,6 +373,10 @@ export const CONTENT_SEED: unknown = {
             }
           }
         ],
+        "solution": null,
+        "differentiation": null,
+        "evolution": [],
+        "claims": [],
         "order": 20,
         "storyLine": {
           "en": "Released by tag: a push to main reaches preprod, and only a tag reaches this site.",
@@ -486,6 +498,10 @@ export const CONTENT_SEED: unknown = {
             }
           }
         ],
+        "solution": null,
+        "differentiation": null,
+        "evolution": [],
+        "claims": [],
         "order": 21,
         "storyLine": {
           "en": "The machine under this site, written down so it can be built again.",
@@ -544,6 +560,10 @@ export const CONTENT_SEED: unknown = {
         "role": null,
         "outcome": null,
         "decisions": [],
+        "solution": null,
+        "differentiation": null,
+        "evolution": [],
+        "claims": [],
         "order": 50,
         "storyLine": {
           "en": "A learning project, written to practise React and Node.",
@@ -602,6 +622,10 @@ export const CONTENT_SEED: unknown = {
         "role": null,
         "outcome": null,
         "decisions": [],
+        "solution": null,
+        "differentiation": null,
+        "evolution": [],
+        "claims": [],
         "order": 51,
         "storyLine": {
           "en": "A learning project: a React front end on a Node.js and MongoDB back end.",

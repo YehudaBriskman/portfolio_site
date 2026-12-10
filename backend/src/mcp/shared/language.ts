@@ -29,3 +29,14 @@ export function englishWarnings(value: unknown, path: string): LanguageWarning[]
   if (!value || typeof value !== "object") return [];
   return Object.entries(value).flatMap(([k, v]) => (k === "he" ? [] : englishWarnings(v, `${path}.${k}`)));
 }
+
+/* Every `{ en }` without Hebrew, by its path; a list item by its slug or id. */
+export function untranslated(value: unknown, path: string): string[] {
+  if (!value || typeof value !== "object") return [];
+  const o = value as Record<string, unknown>;
+  if (typeof o.en === "string") return typeof o.he === "string" && o.he.trim() ? [] : [path];
+  return Object.entries(o).flatMap(([k, v]) => {
+    const name = Array.isArray(value) ? ((v as { slug?: string; id?: string })?.slug ?? (v as { id?: string })?.id ?? k) : k;
+    return untranslated(v, `${path}.${name}`);
+  });
+}

@@ -6,7 +6,7 @@ import {
   projects as seedTable,
   seedToCollection,
   type Project,
-  type ProjectDecision,
+  type ProjectDecision, type ProjectStep,
   type ProjectTint,
 } from "@/data/projects";
 
@@ -57,6 +57,9 @@ export type ProjectEntry = {
   problem: string | null;
   role: string | null;
   outcome: string | null;
+  solution: string | null;
+  differentiation: string | null;
+  evolution: ProjectStep[];
   decisions: ProjectDecision[];
   /** The live product, never the repository — that has its own pill. */
   primaryLink: ProjectLink | null;
@@ -151,6 +154,9 @@ export function merge(collections: Collection[], seeds: Project[] = seedTable): 
         problem: seed?.problem ?? null,
         role: seed?.role ?? null,
         outcome: seed?.outcome ?? null,
+        solution: seed?.solution ?? null,
+        differentiation: seed?.differentiation ?? null,
+        evolution: seed?.evolution ?? [],
         decisions: seed?.decisions ?? [],
         ...splitLinks(c),
       };

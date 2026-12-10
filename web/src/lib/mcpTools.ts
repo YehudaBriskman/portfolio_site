@@ -24,6 +24,7 @@ export const OWNER_READ: Tool[] = [
   { name: "get_project", does: "One project by its slug, in English and Hebrew." },
   { name: "list_revisions", does: "The versions of a post or content document that a publish replaced." },
   { name: "get_glossary", does: "How the site writes Hebrew: the terms to use and to avoid." },
+  { name: "check_project", does: "What a project still lacks: unpublished changes, missing Hebrew and unsupported claims." },
   { name: "get_settings", does: "The site settings and their version history." },
   { name: "read_audit_log", does: "Who changed what, and through which client." },
   { name: "list_media", does: "The media library: pictures, icons and videos, with what uses each." },

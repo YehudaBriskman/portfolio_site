@@ -285,7 +285,7 @@ const toolNames = async (app: ReturnType<typeof createApp>, path: string, token?
 };
 
 const PUBLIC = ["get_area", "get_post", "list_activity", "list_areas", "list_posts", "list_tags"];
-const ADMIN_READ = ["admin_get_post", "admin_list_areas", "admin_list_posts", "get_content", "get_glossary", "get_project", "get_settings", "get_translation", "list_content", "list_media", "list_revisions", "list_translations", "read_audit_log"];
+const ADMIN_READ = ["admin_get_post", "admin_list_areas", "admin_list_posts", "check_project", "get_content", "get_glossary", "get_project", "get_settings", "get_translation", "list_content", "list_media", "list_revisions", "list_translations", "read_audit_log"];
 
 /* ---------------------------------------------------------------- tests -- */
 
@@ -1171,5 +1171,70 @@ describe("bilingual checks (#950)", () => {
     const { apply } = await session();
     await apply("save_post_draft", { slug: "hello", links: [links[1], links[0]] });
     expect((store.get("post:hello") as any).he).toMatchObject({ "links.0.label": "שתיים", "links.1.label": "אחת" });
+  });
+});
+
+describe("project model (#951, #952)", () => {
+  const claim = { text: "1,000 weekly users", status: "hypothesis", about: "adoption" };
+
+  async function session() {
+    const app = createApp();
+    const t = await tokensFor(app, { write: true });
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const res = await rpc(app, "/mcp", "tools/call", { name, arguments: args }, t.access_token);
+      const text = res.body.result.content[0].text as string;
+      expect(res.body.result.isError, text).toBeFalsy();
+      return JSON.parse(text);
+    };
+    const apply = async (name: string, args: Record<string, unknown>) => call(name, { ...args, dryRun: false, rev: (await call(name, args)).rev });
+    return { app, call, apply };
+  }
+  const publicProject = async (app: ReturnType<typeof createApp>, path = "/api/content") =>
+    (await request(app).get(path)).body;
+
+  it("writes the new fields, publishes them, and never serves a claim", async () => {
+    const { app, call, apply } = await session();
+    await apply("patch_project", {
+      slug: "windom",
+      solution: "One page",
+      differentiation: "No account",
+      evolution: [{ when: "2025", what: "First release" }],
+      claims: [claim],
+    });
+    await apply("publish_content", { key: "projects" });
+
+    expect((await call("get_project", { slug: "windom" })).project.claims).toMatchObject([claim]);
+    for (const path of ["/api/content", "/api/content/projects"]) {
+      const body = JSON.stringify(await publicProject(app, path));
+      expect(body).toContain("No account");
+      expect(body).toContain("First release");
+      expect(body).not.toContain("weekly users");
+    }
+  });
+
+  it("tags a decision's kind and keeps its Hebrew", async () => {
+    const { call, apply } = await session();
+    const before = (await call("get_project", { slug: "windom" })).project;
+    const decisions = before.decisions.map((d: any) => ({ title: d.title.en, body: d.body.en, kind: "engineering" }));
+    await apply("patch_project", { slug: "windom", decisions });
+    const after = (await call("get_project", { slug: "windom" })).project.decisions;
+    expect(after[0]).toMatchObject({ kind: "engineering", title: before.decisions[0].title, body: before.decisions[0].body });
+  });
+
+  it("check_project says what is unpublished, untranslated and unsupported", async () => {
+    const { call, apply } = await session();
+    await apply("patch_project", {
+      slug: "windom",
+      solution: "One page",
+      claims: [claim, { text: "On the store", status: "validated", about: "store", checkedAt: "2020-01-01" }],
+    });
+    const r = await call("check_project", { slug: "windom" });
+    expect(r.unpublished).toEqual(["solution", "claims"]);
+    expect(r.missingHebrew).toContain("solution");
+    expect(r.claims).toEqual({
+      unverified: ["1,000 weekly users"],
+      withoutSource: ["On the store"],
+      stale: ["On the store"],
+    });
   });
 });

@@ -23,6 +23,7 @@ import Shot from "@/components/projects/Shot";
 import Figure from "@/components/Figure";
 import Plate from "@/components/projects/Plate";
 import ProjectBrief from "@/components/projects/ProjectBrief";
+import ProjectEvolution from "@/components/projects/ProjectEvolution";
 import ProjectDecisions from "@/components/projects/ProjectDecisions";
 import ProjectStack from "@/components/projects/ProjectStack";
 import ProjectAbout, { CountValue, FactList, FactRow } from "@/components/projects/ProjectAbout";
@@ -687,9 +688,15 @@ export default function Project() {
                   )}
                 </section>
 
-                {(entry.problem || entry.role || entry.outcome) && (
+                {(entry.problem || entry.solution || entry.differentiation || entry.role || entry.outcome) && (
                   <Arrive className={styles.card}>
                     <ProjectBrief entry={entry} />
+                  </Arrive>
+                )}
+
+                {entry.evolution.length > 0 && (
+                  <Arrive className={styles.card}>
+                    <ProjectEvolution steps={entry.evolution} />
                   </Arrive>
                 )}
 
@@ -711,10 +718,12 @@ export default function Project() {
                   </Arrive>
                 )}
 
-                {entry.decisions.length > 0 && (
-                  <Arrive className={styles.card}>
-                    <ProjectDecisions decisions={entry.decisions} />
-                  </Arrive>
+                {([ "product", "engineering", undefined ] as const).map((kind) =>
+                  entry.decisions.some((d) => d.kind === kind) ? (
+                    <Arrive key={kind ?? "other"} className={styles.card}>
+                      <ProjectDecisions decisions={entry.decisions} kind={kind} />
+                    </Arrive>
+                  ) : null,
                 )}
 
                 {!phone && entry.tech.length > 0 && (
