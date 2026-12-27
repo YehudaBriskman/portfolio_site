@@ -49,7 +49,14 @@ COPY src/uploads ./uploads
 # exists rather than the day the base image is republished. The cost is that
 # the OS layer is not byte-reproducible from the commit alone; the digest
 # still fixes everything else, and the scan judges what was actually built.
-RUN apk upgrade --no-cache && apk add --no-cache curl
+#
+# The layer is cached by its text, and its text does not change when Alpine
+# ships a fix, so a cached build keeps the packages of the day it was first
+# built (2026-12-27: busybox 1.37.0-r32 kept, r35 fixed two HIGHs, Rescan
+# deployed images failed daily). Bump this date to force a fresh `apk upgrade`.
+# web/Dockerfile carries the same mechanism.
+ARG APK_REFRESH=2026-12-27
+RUN echo "apk refresh ${APK_REFRESH}" && apk upgrade --no-cache && apk add --no-cache curl
 
 # The commit this image is, for /health to report (#200). Late on purpose:
 # it changes on every commit, and every layer below it is rebuilt when it does.
