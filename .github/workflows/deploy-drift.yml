@@ -33,7 +33,8 @@ on:
   workflow_dispatch:
 
 # Read-only against the cluster and the repository. This workflow must never
-# be the thing that changes a deployment.
+# be the thing that changes a deployment. (The one write is the `report` job's
+# tracking issue, on its own job-level `issues: write`.)
 permissions:
   contents: read
 
@@ -225,3 +226,39 @@ jobs:
         env:
           TARGETS: ${{ needs.drift.outputs.targets }}
         run: .github/scripts/rescan.sh scan
+
+  # Rescan failed eleven days running (2026-12-17..27) with only the
+  # scheduled-failure email to show for it. One issue is opened on the first red
+  # run and commented on each one after; the first green run closes it.
+  # Scheduled runs only: a manual dispatch has somebody watching.
+  report:
+    name: Keep one tracking issue for the drift check
+    needs: [drift, rescan]
+    if: ${{ always() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # `rescan` is skipped when the drift job never read the Deployments; that is
+      # not a failure of its own, so only a failure or a cancel in either counts.
+      FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITLE: 'Deploy drift or image rescan is failing'
+    steps:
+      - name: Open, update or close the issue
+        run: |
+          set -euo pipefail
+          n=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+                --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ "$FAILED" != true ]; then
+            [ -z "$n" ] || gh issue close "$n" --comment "Green again: $RUN_URL"
+          elif [ -n "$n" ]; then
+            gh issue comment "$n" --body "Still failing: $RUN_URL"
+          else
+            gh issue create --title "$TITLE" \
+              --body "The scheduled Deploy drift run failed: $RUN_URL
+
+          The Drift job says which environment is behind; Rescan lists the CVEs in what is running. This issue is updated by each scheduled run and closed by the first green one."
+          fi
