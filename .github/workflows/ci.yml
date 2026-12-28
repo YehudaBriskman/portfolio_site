@@ -353,7 +353,7 @@ jobs:
       # Dockerfiles run their own `npm ci`). And `npm ci` checks every tarball
       # against the lockfile's integrity hash, so a tampered cache entry fails
       # the install rather than reaching the build.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # The version the images run (node:24-alpine). 20 is end-of-life,
           # and testing on one major while shipping another is how a runtime
@@ -444,7 +444,7 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event_name != 'pull_request' && needs.classify.outputs.sha || '' }}
       # Cache: same reasoning as Frontend's.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm # zizmor: ignore[cache-poisoning]
@@ -712,7 +712,7 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event_name != 'pull_request' && needs.classify.outputs.sha || '' }}
       # Cache: same reasoning as Frontend's.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm # zizmor: ignore[cache-poisoning]
@@ -794,7 +794,7 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event_name != 'pull_request' && needs.classify.outputs.sha || '' }}
       # Cache: same reasoning as Frontend's.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm # zizmor: ignore[cache-poisoning]
@@ -824,7 +824,7 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event_name != 'pull_request' && needs.classify.outputs.sha || '' }}
       # Cache: same reasoning as Frontend's.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm # zizmor: ignore[cache-poisoning]
