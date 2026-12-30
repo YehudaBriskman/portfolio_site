@@ -662,10 +662,10 @@ export const CONTENT_SEED: unknown = {
         ]
       },
       {
-        "id": "now",
+        "id": "team-lead",
         "when": {
-          "en": "Now",
-          "he": "עכשיו"
+          "en": "Then",
+          "he": "אחר כך"
         },
         "title": {
           "en": "Technical team lead",
@@ -673,8 +673,25 @@ export const CONTENT_SEED: unknown = {
         },
         "lines": [
           {
-            "en": "Leading a small team that builds and runs internal software.",
-            "he": "מוביל צוות קטן שבונה ומתפעל תוכנה פנימית."
+            "en": "Led a small team that built and ran internal software.",
+            "he": "הוביל צוות קטן שבנה ותפעל תוכנה פנימית."
+          }
+        ]
+      },
+      {
+        "id": "now",
+        "when": {
+          "en": "Now",
+          "he": "עכשיו"
+        },
+        "title": {
+          "en": "AI R&D team lead",
+          "he": "ראש צוות מו״פ AI"
+        },
+        "lines": [
+          {
+            "en": "Leading an AI research and development team.",
+            "he": "מוביל צוות מחקר ופיתוח בתחום ה־AI."
           },
           {
             "en": "Still writing and reviewing code every day.",
@@ -729,8 +746,8 @@ export const CONTENT_SEED: unknown = {
         "en": "Yehuda Briskman"
       },
       "fact": {
-        "en": "Portfolio — full-stack, mostly frontend",
-        "he": "Portfolio — פול־סטאק, עם דגש על פרונטאנד"
+        "en": "Portfolio — AI R&D team lead",
+        "he": "Portfolio — ראש צוות מו״פ AI"
       },
       "phrases": [
         {
@@ -768,12 +785,12 @@ export const CONTENT_SEED: unknown = {
           },
           "lines": [
             {
-              "en": "I'm a full-stack engineer and a technical team lead in Tel Aviv.",
-              "he": "אני מהנדס פול־סטאק וראש צוות טכני בתל אביב."
+              "en": "I'm an AI R&D team lead and a software engineer in Tel Aviv.",
+              "he": "אני ראש צוות מו״פ AI ומהנדס תוכנה בתל אביב."
             },
             {
-              "en": "I lead a small team building and running internal software, and I still write and review code every day. I never wanted the version of the job where you stop.",
-              "he": "אני מוביל צוות קטן שבונה ומתפעל תוכנה פנימית, ועדיין כותב קוד ועושה code review כל יום. אף פעם לא רציתי את הגרסה של התפקיד שבה מפסיקים."
+              "en": "I lead an AI research and development team, and I still write and review code every day. I never wanted the version of the job where you stop.",
+              "he": "אני מוביל צוות מחקר ופיתוח בתחום ה־AI, ועדיין כותב קוד ועושה code review כל יום. אף פעם לא רציתי את הגרסה של התפקיד שבה מפסיקים."
             }
           ]
         },

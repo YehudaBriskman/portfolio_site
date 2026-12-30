@@ -12,7 +12,7 @@ import { withStop } from "@/i18n/words";
  * apologises for a gap; it says what happened.
  *
  * THE EMPLOYER IS NEVER NAMED. Not the current one, not a previous one, not
- * here, not in a test. The role is "technical team lead" and the sentence
+ * here, not in a test. The role is "AI R&D team lead" and the sentence
  * stops there; see `data/site.ts` for where the rule came from.
  *
  * WHAT IS DERIVED AND WHAT IS WRITTEN
@@ -151,7 +151,7 @@ export const START = {
 };
 
 /*
- * The two roles, in order, after the projects. `when` is a moment rather than
+ * The roles, in order, after the projects. `when` is a moment rather than
  * a year until the owner gives the years; changing it to "2023" is the whole
  * edit.
  */
@@ -163,11 +163,17 @@ export const ROLES: Array<Pick<Beat, "id" | "when" | "title" | "lines">> = [
     lines: ["Building software across the whole stack."],
   },
   {
+    id: "team-lead",
+    when: "Then",
+    title: "Technical team lead",
+    lines: ["Led a small team that built and ran internal software."],
+  },
+  {
     id: "now",
     when: "Now",
-    title: "Technical team lead",
+    title: "AI R&D team lead",
     lines: [
-      "Leading a small team that builds and runs internal software.",
+      "Leading an AI research and development team.",
       "Still writing and reviewing code every day.",
     ],
   },

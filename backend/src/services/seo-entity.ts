@@ -56,19 +56,19 @@ export const PORTRAIT = absoluteUrl("/img/yehuda-cut.webp");
 export const personRef = { "@type": "Person", "@id": PERSON_ID, name: NAME } as const;
 
 /**
- * The role, in both languages: a technical team lead, and a full-stack
- * engineer who works mostly on the frontend. Both languages on every page:
+ * The role, in both languages: an AI R&D team lead, and a software
+ * engineer. Both languages on every page:
  * the entity is one person, and a Hebrew query should match it from the
  * English page as much as from the Hebrew one.
  */
 const JOB_TITLE: Record<Lang, string[]> = {
-  en: ["Technical team lead", "Full-stack engineer"],
-  he: ["ראש צוות טכני", "מהנדס פול־סטאק"],
+  en: ["AI R&D team lead", "Software engineer"],
+  he: ["ראש צוות מו״פ AI", "מהנדס תוכנה"],
 };
 
 const DESCRIPTION: Record<Lang, string> = {
-  en: "Technical team lead and full-stack engineer, mostly frontend, in Tel Aviv.",
-  he: "ראש צוות טכני ומהנדס פול־סטאק, עם דגש על פרונטאנד, בתל אביב.",
+  en: "AI R&D team lead and software engineer in Tel Aviv.",
+  he: "ראש צוות מו״פ AI ומהנדס תוכנה בתל אביב.",
 };
 
 /** The fields the work is in, as the site describes it. */

@@ -14,9 +14,9 @@ import type { Lang } from "./seo.js";
  * the owner chose. The employer is never named, in either language.
  */
 const EN = {
-  siteTitle: "Yehuda Briskman · Full-stack engineer & team lead",
+  siteTitle: "Yehuda Briskman · AI R&D team lead, software engineer",
   siteDescription:
-    "Full-stack engineer and team lead in Tel Aviv. I ship products end to end and build the checks that prove they still work.",
+    "AI R&D team lead and software engineer in Tel Aviv. I ship products end to end and build the checks that prove they still work.",
   /*
    * The share-card wording, copied from og:description in web/index.html.
    * The home page is served both ways (as the built shell when the API is
@@ -25,7 +25,7 @@ const EN = {
    * real index.html against the English render.
    */
   siteSocial: "I ship products end to end, and build the checks that prove they work. Tel Aviv.",
-  role: "full-stack engineer and team lead",
+  role: "AI R&D team lead and software engineer",
   elsewhere: "Elsewhere",
   homeProjects: "Projects: what I have built and run",
   homeNotes: "Notes: writing on frontend engineering and infrastructure",
@@ -110,11 +110,11 @@ const EN = {
 type Words = { [K in keyof typeof EN]: (typeof EN)[K] extends (...a: infer A) => string ? (...a: A) => string : (typeof EN)[K] extends string[] ? string[] : string };
 
 const HE: Words = {
-  siteTitle: "יהודה בריסקמן (Yehuda Briskman) · מהנדס פול־סטאק וראש צוות טכני",
+  siteTitle: "יהודה בריסקמן (Yehuda Briskman) · ראש צוות מו״פ AI ומהנדס תוכנה",
   siteDescription:
-    "יהודה בריסקמן, מהנדס פול־סטאק וראש צוות טכני בתל אביב, עם דגש על פרונטאנד. בונה ומשיק מוצרים מקצה לקצה, יחד עם הבדיקות שמוכיחות שהם עובדים.",
+    "יהודה בריסקמן, ראש צוות מו״פ AI ומהנדס תוכנה בתל אביב. בונה ומשיק מוצרים מקצה לקצה, יחד עם הבדיקות שמוכיחות שהם עובדים.",
   siteSocial: "אני בונה ומשיק מוצרים מקצה לקצה, יחד עם הבדיקות שמוכיחות שהם עובדים. תל אביב.",
-  role: "מהנדס פול־סטאק וראש צוות טכני",
+  role: "ראש צוות מו״פ AI ומהנדס תוכנה",
   elsewhere: "ברשת",
   homeProjects: "פרויקטים: מערכות שבניתי ותפעלתי",
   homeNotes: "רשימות: כתיבה על הנדסת פרונטאנד ותשתיות",

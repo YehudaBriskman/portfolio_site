@@ -80,7 +80,7 @@ describe("the Person (#308)", () => {
     expect(person["@id"]).toBe(PERSON_ID);
     expect(person.name).toBe("Yehuda Briskman");
     expect(person.alternateName).toEqual(expect.arrayContaining(["יהודה בריסקמן", "yehuda.br", "Briskman"]));
-    expect(person.jobTitle).toEqual(expect.arrayContaining(["Technical team lead", "ראש צוות טכני"]));
+    expect(person.jobTitle).toEqual(expect.arrayContaining(["AI R&D team lead", "ראש צוות מו״פ AI"]));
     expect((person.image as Node).url).toMatch(/\/img\/yehuda-cut\.webp$/);
     const bundle = { siteCopy: seedFor("site-copy") } as ContentBundle;
     expect(person.sameAs).toEqual(sameAs(bundle));

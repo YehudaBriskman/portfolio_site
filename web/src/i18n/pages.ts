@@ -21,7 +21,7 @@ export const useHomeWords = defineWords(
     shippingSince: (year: number) => `Shipping since ${year}`,
     portraitAlt:
       "Yehuda Briskman: a cut-out photograph from the waist up, in round sunglasses and a pale T-shirt, a bag strap across one shoulder, looking off to the side.",
-    role: "Full-stack · Technical team lead",
+    role: "AI R&D team lead · Software engineer",
     work: "Work",
     shownOf: (shown: number, total: number) => `${shown} of ${total}`,
     selectedWork: "Selected work",
@@ -46,7 +46,7 @@ export const useHomeWords = defineWords(
     shippingSince: (year: number) => `בתעשייה מאז ${year}`,
     portraitAlt:
       "Yehuda Briskman: תצלום גזור מהמותניים ומעלה, במשקפי שמש עגולים ובחולצת טי בהירה, רצועת תיק על כתף אחת, מביט הצידה.",
-    role: "פול־סטאק · ראש צוות טכני",
+    role: "ראש צוות מו״פ AI · מהנדס תוכנה",
     work: "פרויקטים",
     shownOf: (shown: number, total: number) => `${shown} מתוך ${total}`,
     selectedWork: "פרויקטים נבחרים",
@@ -235,7 +235,7 @@ export const useNotesWords = defineWords(
     work: "Work",
     notFound: "Not found",
     writtenInEnglish: "Written in English",
-    authorRole: "Full-stack engineer & team lead",
+    authorRole: "AI R&D team lead, software engineer",
   },
   {
     minutes: { one: "דקה", two: "2 דק׳", other: "{n} דק׳" },
@@ -262,7 +262,7 @@ export const useNotesWords = defineWords(
     work: "פרויקטים",
     notFound: "לא נמצא",
     writtenInEnglish: "כתוב באנגלית",
-    authorRole: "מהנדס פול־סטאק וראש צוות טכני",
+    authorRole: "ראש צוות מו״פ AI ומהנדס תוכנה",
   },
 );
 

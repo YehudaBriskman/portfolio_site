@@ -122,7 +122,7 @@ export function count(n: number, lang: Lang): string {
 /* ─────────────────────────────────────────────────────────────── words */
 
 const EN = {
-  role: "Technical team lead",
+  role: "AI R&D team lead",
   views: "Views",
   home: "Home",
   /** The blog's Home view by name: the site has a Home of its own (#918). */
@@ -187,7 +187,7 @@ const EN = {
 export type Words = typeof EN;
 
 const HE: Words = {
-  role: "ראש צוות טכני",
+  role: "ראש צוות מו״פ AI",
   views: "תצוגות",
   home: "בית",
   homeName: "בית (בלוג)",

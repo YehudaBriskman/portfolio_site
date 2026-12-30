@@ -17,7 +17,7 @@ const CARDS: Array<{ file: string; input: OgCardInput }> = [
   {
     file: "og.png",
     input: {
-      eyebrow: "Full-stack engineer & team lead",
+      eyebrow: "AI R&D team lead",
       title: "Yehuda Briskman",
       meta: "yehudabriskman.com",
     },
@@ -34,8 +34,12 @@ const CARDS: Array<{ file: string; input: OgCardInput }> = [
 
 if (!fs.existsSync(OUT)) throw new Error(`public/ not found at ${OUT}`);
 
-for (const card of CARDS) {
-  const png = renderCardPng(card.input);
-  fs.writeFileSync(path.join(OUT, card.file), png);
-  console.log(`${card.file.padEnd(18)} ${(png.length / 1024).toFixed(1)} KB`);
+async function main() {
+  for (const card of CARDS) {
+    const png = await renderCardPng(card.input);
+    fs.writeFileSync(path.join(OUT, card.file), png);
+    console.log(`${card.file.padEnd(18)} ${(png.length / 1024).toFixed(1)} KB`);
+  }
 }
+
+void main();
