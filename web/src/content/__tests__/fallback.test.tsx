@@ -68,7 +68,7 @@ describe("a missing Hebrew, on a Hebrew page", () => {
 
   it("keeps the English page's text exactly as written", () => {
     const en = localize(bare, "en");
-    expect(en.story.hand.roles[1].lines[1]).toBe("Still writing and reviewing code every day.");
+    expect(en.story.hand.roles[2].lines[1]).toBe("Still writing and reviewing code every day.");
     expect(JSON.stringify(en)).not.toMatch(/[⁦⁩]/);
   });
 
@@ -80,7 +80,7 @@ describe("a missing Hebrew, on a Hebrew page", () => {
   });
 
   it("renders with the full stop at the English end inside an RTL paragraph", () => {
-    const line = he.story.hand.roles[1].lines[1];
+    const line = he.story.hand.roles[2].lines[1];
     render(
       <p dir="rtl" lang="he" data-testid="line">
         {line}

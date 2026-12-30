@@ -140,7 +140,7 @@ export const usePageNames = defineWords(
   "page-names",
   {
     home: "Home",
-    homeTitle: "Yehuda Briskman · Full-stack engineer & team lead",
+    homeTitle: "Yehuda Briskman · AI R&D team lead, software engineer",
     siteName: "Yehuda Briskman",
     work: "Work",
     journey: "Journey",
@@ -168,7 +168,7 @@ export const usePageNames = defineWords(
   },
   {
     home: "בית",
-    homeTitle: "יהודה בריסקמן (Yehuda Briskman) · מהנדס פול־סטאק וראש צוות טכני",
+    homeTitle: "יהודה בריסקמן (Yehuda Briskman) · ראש צוות מו״פ AI ומהנדס תוכנה",
     siteName: "יהודה בריסקמן",
     work: "פרויקטים",
     journey: "מסלול מקצועי",

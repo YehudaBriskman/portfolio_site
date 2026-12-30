@@ -57,7 +57,7 @@ export const SITE_NAME = "Yehuda Briskman";
  * static shell was served". See the note there before changing it — this
  * string has to stay character-identical to the `<title>` in `index.html`.
  */
-export const HOME_TITLE = "Yehuda Briskman · Full-stack engineer & team lead";
+export const HOME_TITLE = "Yehuda Briskman · AI R&D team lead, software engineer";
 
 export type PageIdentity = {
   /**
@@ -195,7 +195,7 @@ export function pageIdentityFor(pathname: string, lang: Lang = currentLang()): P
    * So it keeps the shell's title verbatim rather than becoming "Home · Yehuda
    * Briskman", which would state the name twice and drop the one line that
    * says what the person does. The announcement is still "Home", because
-   * "Yehuda Briskman · Full-stack engineer & team lead" read out after every
+   * "Yehuda Briskman · AI R&D team lead, software engineer" read out after every
    * click on the word Home is a paragraph where a word was asked for.
    */
   if (segments.length === 0) return { name: n.home, title: lang === "en" ? HOME_TITLE : n.homeTitle };

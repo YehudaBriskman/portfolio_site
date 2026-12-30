@@ -22,6 +22,6 @@ describe("the owner's Hebrew name", () => {
     expect(documentTitleFor("פרויקטים", "he")).toBe("פרויקטים · יהודה בריסקמן");
     expect(documentTitleFor("Work", "en")).toBe("Work · Yehuda Briskman");
     expect(pageIdentityFor("/projects", "he").title).toBe("פרויקטים · יהודה בריסקמן");
-    expect(pageIdentityFor("/", "he").title).toBe("יהודה בריסקמן (Yehuda Briskman) · מהנדס פול־סטאק וראש צוות טכני");
+    expect(pageIdentityFor("/", "he").title).toBe("יהודה בריסקמן (Yehuda Briskman) · ראש צוות מו״פ AI ומהנדס תוכנה");
   });
 });

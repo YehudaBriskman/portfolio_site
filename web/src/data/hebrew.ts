@@ -23,7 +23,7 @@
  * isolate (`ltr` below) so its slashes and colons keep their order.
  *
  * THE EMPLOYER IS NEVER NAMED, in this language either. The role is
- * "ראש צוות טכני" and the sentence stops there.
+ * "ראש צוות מו״פ AI" and the sentence stops there.
  */
 
 /** A code identifier inside Hebrew prose, isolated left to right (LRI…PDI). */
@@ -199,10 +199,11 @@ export const STORY_HE: {
   start: { title: "ההתחלה", lines: ["התוכנה הראשונה יצאה לשימוש."] },
   roles: {
     "full-stack": { when: "אחר כך", title: "מהנדס פול־סטאק", lines: ["בונה תוכנה בכל השכבות."] },
+    "team-lead": { when: "אחר כך", title: "ראש צוות טכני", lines: ["הוביל צוות קטן שבנה ותפעל תוכנה פנימית."] },
     now: {
       when: "עכשיו",
-      title: "ראש צוות טכני",
-      lines: ["מוביל צוות קטן שבונה ומתפעל תוכנה פנימית.", "ועדיין כותב קוד ועושה code review כל יום."],
+      title: "ראש צוות מו״פ AI",
+      lines: ["מוביל צוות מחקר ופיתוח בתחום ה־AI.", "ועדיין כותב קוד ועושה code review כל יום."],
     },
   },
 };
@@ -219,8 +220,8 @@ export const SITE_HE = {
     {
       label: "עכשיו",
       lines: [
-        "אני מהנדס פול־סטאק וראש צוות טכני בתל אביב.",
-        "אני מוביל צוות קטן שבונה ומתפעל תוכנה פנימית, ועדיין כותב קוד ועושה code review כל יום. אף פעם לא רציתי את הגרסה של התפקיד שבה מפסיקים.",
+        "אני ראש צוות מו״פ AI ומהנדס תוכנה בתל אביב.",
+        "אני מוביל צוות מחקר ופיתוח בתחום ה־AI, ועדיין כותב קוד ועושה code review כל יום. אף פעם לא רציתי את הגרסה של התפקיד שבה מפסיקים.",
       ],
     },
     { label: "לפני כן", lines: ["לפני כן הייתי מהנדס פול־סטאק ב־Momentum Tailored Solutions."] },

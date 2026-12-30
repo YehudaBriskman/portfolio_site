@@ -86,7 +86,7 @@ export default function Approach() {
       <LivingLine className={styles.wall} from={from}>
         <header className={styles.top} data-line={lineAttr(approachLine.section(0, last))}>
           <h2 className={`display-tight text-sub ${styles.head}`}>{about.heading}</h2>
-          {/* The role is "technical team lead", never anything that names
+          {/* The role is "AI R&D team lead", never anything that names
               where — see the employer rule in `data/site.ts`. */}
           <p className="eyebrow mt-3">{w.role}</p>
         </header>

@@ -12,7 +12,7 @@ import { useTranslationStatus } from "@/services/translations";
  * /admin/site-copy (#163): the words around the work — the hero, How I work,
  * the contact plate, the profiles and the footer.
  *
- * The role line under How I work is not here on purpose: it is "technical
+ * The role line under How I work is not here on purpose: it is "AI R&D
  * team lead" and nothing that names where (see the employer rule in
  * `data/site.ts`), and a field would invite exactly that edit.
  */

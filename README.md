@@ -16,7 +16,7 @@ cluster.**
 
 ## What it is
 
-The site of Yehuda Briskman, a technical team lead and full-stack developer.
+The site of Yehuda Briskman, an AI R&D team lead and software engineer.
 It is three things in one codebase:
 
 - **a portfolio**: the landing page, the Journey, and the projects with their

@@ -84,14 +84,14 @@ describe("buildStory", () => {
    * carries an "at <Organisation>" clause, and the current role is the words
    * the owner chose.
    */
-  it("names no organisation and calls the role a technical team lead", () => {
+  it("names no organisation and calls the current role an AI R&D team lead", () => {
     const { beats } = buildStory();
     for (const b of beats) {
       /* A project's title is its own name, and may hold a name. */
       const own = b.kind === "project" ? b.lines : [b.title, ...b.lines];
       for (const text of own) expect(text).not.toMatch(/\b(at|for|with) (the )?[A-Z]/);
     }
-    expect(beats.at(-1)!.title).toBe("Technical team lead");
+    expect(beats.at(-1)!.title).toBe("AI R&D team lead");
   });
 
   it("gives every beat a layout, beside unless the data says otherwise", () => {

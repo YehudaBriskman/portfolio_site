@@ -120,11 +120,10 @@ describe("Approach", () => {
     }
   });
 
-  it("calls the role a technical team lead and names no employer", () => {
+  it("calls the role an AI R&D team lead and names no employer", () => {
     const { container } = render(<Approach />);
     const text = container.textContent ?? "";
-    expect(text).toContain("Technical team lead");
-    expect(text).toContain("technical team lead");
+    expect(text).toContain("AI R&D team lead");
     expect(text).not.toMatch(/Technical lead\b/);
   });
 

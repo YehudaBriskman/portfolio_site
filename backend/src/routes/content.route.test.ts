@@ -332,7 +332,7 @@ describe("the crawler renders read the store", () => {
     const body = res.text.slice(res.text.indexOf("</head>"));
     expect(body).toContain("<h3>A claim edited in the admin</h3>");
     expect(body).toContain("<h2>How I work</h2>");
-    expect(body).toContain("I lead a small team building and running internal software");
+    expect(body).toContain("I lead an AI research and development team");
   });
 
   it("renders a project that exists only in the store", async () => {
@@ -367,7 +367,8 @@ describe("the crawler renders read the store", () => {
       "2026: Portfolio site",
       "2026: oci-free",
       "Then: Full-stack engineer",
-      "Now: Technical team lead",
+      "Then: Technical team lead",
+      "Now: AI R&amp;D team lead",
     ]);
   });
 });

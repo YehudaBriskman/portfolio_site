@@ -101,7 +101,7 @@ export const plate = {
  */
 export const plateTitle = {
   name: plate.name,
-  fact: "Portfolio — full-stack, mostly frontend",
+  fact: "Portfolio — AI R&D team lead",
 } as const;
 
 /*
@@ -166,7 +166,7 @@ export const heroHebrew: {
   aboutHeading: string;
 } = {
   where: "ישראל",
-  fact: "Portfolio — פול־סטאק, עם דגש על פרונטאנד",
+  fact: "Portfolio — ראש צוות מו״פ AI",
   phrases: { Technology: "טכנולוגיה", "Product builder": "בונה מוצרים", "Applied AI": "בינה מלאכותית יישומית" },
   replyWithin: "בדרך כלל תוך יום",
   aboutHeading: "איך אני עובד",
@@ -182,7 +182,7 @@ export const heroHebrew: {
  * boundaries and not rewritten, so the crawlable echo in
  * `backend/src/routes/seo.route.ts` still says the same thing.
  *
- * The role is "technical team lead" and nothing more specific — see the
+ * The role is "AI R&D team lead" and nothing more specific — see the
  * employer rule above `heroPhrases`.
  */
 /*
@@ -235,8 +235,8 @@ export const about: {
     {
       label: "Now",
       lines: [
-        "I'm a full-stack engineer and a technical team lead in Tel Aviv.",
-        "I lead a small team building and running internal software, and I still write and review code every day. I never wanted the version of the job where you stop.",
+        "I'm an AI R&D team lead and a software engineer in Tel Aviv.",
+        "I lead an AI research and development team, and I still write and review code every day. I never wanted the version of the job where you stop.",
       ],
     },
     {

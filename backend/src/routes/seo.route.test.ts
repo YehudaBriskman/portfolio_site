@@ -96,7 +96,7 @@ describe("GET /api/seo/render/home", () => {
     expect(he.text).toMatch(/<link rel="canonical" href="[^"]*\/he" \/>/);
     expect(he.text).toMatch(/<link rel="alternate" hreflang="en" href="[^"]*\/" \/>/);
     expect(he.text).toContain('<meta property="og:locale" content="he_IL" />');
-    expect(he.text).toContain("מהנדס פול־סטאק וראש צוות");
+    expect(he.text).toContain("ראש צוות מו״פ AI ומהנדס תוכנה");
     // Links in the fallback stay in Hebrew.
     expect(he.text).toContain('href="/he/projects"');
   });
@@ -339,7 +339,7 @@ describe.each([
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("public, max-age=0, must-revalidate");
     expect(res.text).toContain(`<title>${title}</title>`);
-    expect(res.text).not.toContain("<title>Yehuda Briskman · Full-stack engineer");
+    expect(res.text).not.toContain("<title>Yehuda Briskman · AI R&amp;D team lead");
     expect(res.text).toMatch(new RegExp(`<link rel="canonical" href="[^"]*${page}" />`));
     expect(res.text).toContain('<meta name="robots" content="index, follow, max-image-preview:large" />');
     const snippet = /<meta name="description" content="([^"]*)"/.exec(res.text)?.[1] ?? "";
