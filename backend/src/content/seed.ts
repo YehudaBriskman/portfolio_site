@@ -258,257 +258,6 @@ export const CONTENT_SEED: unknown = {
         }
       },
       {
-        "slug": "portfolio-site",
-        "title": "Portfolio site",
-        "fact": {
-          "en": "This site: a portfolio and notes in English and Hebrew, with its own admin",
-          "he": "האתר הזה: פרויקטים ורשימות באנגלית ובעברית, עם ממשק ניהול משלו"
-        },
-        "fields": [
-          {
-            "kind": "state",
-            "value": "live"
-          },
-          {
-            "kind": "tech",
-            "value": "React 19"
-          },
-          {
-            "kind": "when",
-            "value": "2026"
-          }
-        ],
-        "description": {
-          "en": "The site you are reading: a React single-page app in front of an Express API, with the content in CouchDB and an admin for writing it. Every page is in English and Hebrew, and every release is a tag that promotes images CI already built, tested and scanned.",
-          "he": "האתר שאתם קוראים: אפליקציית עמוד יחיד ב־React מול API ב־Express, עם התוכן ב־CouchDB וממשק ניהול לכתיבה שלו. כל עמוד קיים באנגלית ובעברית, וכל release הוא תג שמקדם אימג׳ים שה־CI כבר בנה, בדק וסרק."
-        },
-        "tech": [
-          "React 19",
-          "TypeScript",
-          "Vite",
-          "Express",
-          "CouchDB",
-          "nginx",
-          "Docker",
-          "Kubernetes",
-          "GitHub Actions"
-        ],
-        "image": "/projects/portfolio_site.jpg",
-        "tint": [
-          35,
-          64,
-          107
-        ],
-        "link": "https://yehudabriskman.com",
-        "linkLabel": "yehudabriskman.com",
-        "links": [],
-        "github": "https://github.com/YehudaBriskman/portfolio_site",
-        "year": "2026",
-        "status": {
-          "en": "Live, released by tag",
-          "he": "פעיל, גרסה חדשה רק מתג"
-        },
-        "state": "live",
-        "highlights": [
-          {
-            "en": "Every page in English and Hebrew, the Hebrew right to left",
-            "he": "כל עמוד באנגלית ובעברית, והעברית מימין לשמאל"
-          },
-          {
-            "en": "A tag promotes the images main already built, tested and scanned; it builds nothing",
-            "he": "תג מקדם את האימג׳ים ש־main כבר בנה, בדק וסרק; הוא לא בונה כלום"
-          },
-          {
-            "en": "Content, pictures and notes are edited in its own admin, as drafts that are then published",
-            "he": "תוכן, תמונות ורשימות נערכים בממשק הניהול של האתר, כטיוטות שמתפרסמות אחר כך"
-          },
-          {
-            "en": "170 merged pull requests",
-            "he": "170 PR שמוזגו"
-          }
-        ],
-        "problem": {
-          "en": "Every word on the home page, the story and the projects used to be a constant in the code, so changing a sentence was a deploy. And a single-page app returns the same empty shell for every address, which is what a crawler or a link preview sees.",
-          "he": "כל מילה בעמוד הבית, בסיפור ובפרויקטים הייתה פעם קבוע בקוד, כך שכל שינוי של משפט היה deploy. ואפליקציית עמוד יחיד מחזירה את אותה מעטפת ריקה לכל כתובת, וזה מה שרואים סורק של מנוע חיפוש או תצוגה מקדימה של קישור."
-        },
-        "role": {
-          "en": "Solo: the React front end, the Express API and its content store, the admin and the MCP server used to write in it, and the CI that builds, tests and releases it.",
-          "he": "לבד: הפרונטאנד ב־React, ה־API ב־Express ומסד התוכן שלו, ממשק הניהול ושרת ה־MCP שכותבים דרכם, וה־CI שבונה, בודק ומוציא גרסאות."
-        },
-        "outcome": {
-          "en": "Live at yehudabriskman.com, with v1.0.0, v1.1.0 and v1.2.0 tagged between 2 and 4 November 2026. Every push to main runs on a preprod copy first, and nothing reaches this site until somebody tags it.",
-          "he": "פעיל ב־⁦yehudabriskman.com⁩, עם ⁦v1.0.0⁩, ⁦v1.1.0⁩ ו־⁦v1.2.0⁩ שתויגו בין 2 ל־4 בנובמבר 2026. כל push ל־main רץ קודם על עותק preprod, ושום דבר לא מגיע לאתר הזה עד שמישהו מתייג אותו."
-        },
-        "decisions": [
-          {
-            "title": {
-              "en": "Merging does not ship. A tag does.",
-              "he": "מיזוג לא עושה deploy. תג כן."
-            },
-            "body": {
-              "en": "A push to main is built, tested, scanned and published, and CI records a release manifest for that commit: the source commit, both images by digest, their build inputs and the scan result. It then rolls out to preprod. Nothing reaches the live site until somebody tags a commit, so a rollback has a name — v1.2.0 is something you can redeploy.",
-              "he": "‏push ל־main נבנה, נבדק, נסרק ומתפרסם, וה־CI רושם release manifest לאותו קומיט: קומיט המקור, שני האימג׳ים לפי digest, הקלטים של הבנייה ותוצאת הסריקה. אחר כך הוא עולה ל־preprod. שום דבר לא מגיע לאתר עד שמישהו מתייג קומיט, כך שלשחזור יש שם — ⁦v1.2.0⁩ הוא משהו שאפשר לעשות לו deploy מחדש."
-            }
-          },
-          {
-            "title": {
-              "en": "A tag builds nothing.",
-              "he": "תג לא בונה כלום."
-            },
-            "body": {
-              "en": "It promotes the digests main's CI already built, tested, scanned and recorded for that commit. A tag on a commit main never recorded fails, saying so, and a release older than the one in production is refused unless the run says it is a rollback. A digest cannot move, and it is the exact image that was scanned.",
-              "he": "הוא מקדם את ה־digests שה־CI של main כבר בנה, בדק, סרק ורשם לאותו קומיט. תג על קומיט ש־main אף פעם לא רשם נכשל, ואומר למה, ו־release ישן יותר מזה שבסביבת הייצור נדחה, אלא אם ההרצה מצהירה שזה שחזור. ‏digest לא יכול לזוז, והוא בדיוק האימג׳ שנסרק."
-            }
-          },
-          {
-            "title": {
-              "en": "The page never waits for the API to paint.",
-              "he": "העמוד אף פעם לא מחכה ל־API כדי להופיע."
-            },
-            "body": {
-              "en": "The site renders from the data files in the repository from the first frame, and swaps in what the content store serves once it answers. A dead API, a body that fails the schema, or a store that was never seeded all leave the files in place, so the page is never blank.",
-              "he": "האתר מצטייר מקובצי הנתונים שבמאגר כבר מהפריים הראשון, ומחליף אותם במה שמסד התוכן מגיש ברגע שהוא עונה. ‏API שלא עונה, תשובה שלא עוברת את הסכמה, או מסד שמעולם לא אוכלס — בכל המקרים האלה הקבצים נשארים, כך שהעמוד אף פעם לא ריק."
-            }
-          }
-        ],
-        "solution": null,
-        "differentiation": null,
-        "evolution": [],
-        "pictures": [],
-        "claims": [],
-        "order": 20,
-        "storyLine": {
-          "en": "Released by tag: a push to main reaches preprod, and only a tag reaches this site.",
-          "he": "גרסאות לפי תג: push ל־main מגיע ל־preprod, ורק תג מגיע לאתר הזה."
-        }
-      },
-      {
-        "slug": "oci-free",
-        "title": "oci-free",
-        "fact": {
-          "en": "The one free-tier ARM node this site runs on, written as code",
-          "he": "שרת ה־ARM החינמי היחיד שהאתר הזה רץ עליו, כתוב כקוד"
-        },
-        "fields": [
-          {
-            "kind": "state",
-            "value": "open-source"
-          },
-          {
-            "kind": "tech",
-            "value": "Terraform"
-          },
-          {
-            "kind": "where",
-            "value": "Oracle Cloud"
-          }
-        ],
-        "description": {
-          "en": "The infrastructure behind this site: Terraform (run with OpenTofu) for an Oracle Cloud Always Free network and its one Ampere ARM instance, and the k3s manifests, pinned Helm releases and scripts that run the site, its preprod copy and their monitoring on it.",
-          "he": "התשתית שמאחורי האתר: Terraform (שמורץ עם OpenTofu) לרשת ב־Oracle Cloud Always Free ולמכונת ה־Ampere ARM היחידה שבה, וה־manifests של k3s, גרסאות Helm נעוצות והסקריפטים שמריצים עליה את האתר, את עותק ה־preprod ואת הניטור שלהם."
-        },
-        "tech": [
-          "Terraform",
-          "OpenTofu",
-          "Oracle Cloud",
-          "k3s",
-          "Kubernetes",
-          "Helm",
-          "Traefik",
-          "cert-manager",
-          "cloud-init",
-          "Prometheus"
-        ],
-        "image": "/projects/oci_free.jpg",
-        "tint": [
-          31,
-          138,
-          91
-        ],
-        "link": null,
-        "linkLabel": null,
-        "links": [],
-        "github": "https://github.com/YehudaBriskman/oci-free",
-        "year": "2026",
-        "status": {
-          "en": "Open source, running this site",
-          "he": "קוד פתוח, מריץ את האתר הזה"
-        },
-        "state": "open-source",
-        "highlights": [
-          {
-            "en": "Fits Oracle's Always Free limits: one ARM instance, 2 OCPU and 12 GB",
-            "he": "נכנס במגבלות Always Free של Oracle: מכונת ARM אחת, 2 OCPU ו־12 GB"
-          },
-          {
-            "en": "Every Helm release installed at a version written in the repository, and CI renders each values file against it",
-            "he": "כל התקנת Helm בגרסה שכתובה במאגר, וה־CI מרנדר מולה כל קובץ ⁦values⁩"
-          },
-          {
-            "en": "Each environment's deploy credential can roll out only its own namespace",
-            "he": "הרשאת ה־deploy של כל סביבה יכולה לעדכן רק את ה־namespace שלה"
-          },
-          {
-            "en": "Two replicas and a disruption budget for the site's web and API, for rollouts with zero downtime",
-            "he": "שני עותקים ותקציב שיבושים (⁦PodDisruptionBudget⁩) ל־⁦web⁩ ול־API של האתר, לעדכונים בלי השבתה"
-          }
-        ],
-        "problem": {
-          "en": "A server set up by hand cannot be built again the same way. Until the chart versions were written down, a rebuild would have installed whatever each chart was on the day, and the site's images used to be built on the node from a copy of a working directory rather than from what was committed.",
-          "he": "שרת שהוקם ביד אי אפשר לבנות שוב באותה צורה. עד שגרסאות ה־charts נכתבו, בנייה מחדש הייתה מתקינה את מה שכל chart היה באותו יום, והאימג׳ים של האתר נבנו על השרת עצמו מעותק של תיקיית עבודה, ולא ממה שנכנס ל־git."
-        },
-        "role": {
-          "en": "Solo: the Terraform for the network and the instance, the cluster's manifests and Helm values, the scripts around them, and the CI that checks every one of them.",
-          "he": "לבד: ה־Terraform לרשת ולמכונה, ה־manifests וקובצי ה־⁦values⁩ של Helm בקלאסטר, הסקריפטים סביבם, וה־CI שבודק כל אחד מהם."
-        },
-        "outcome": {
-          "en": "This site and its preprod copy run here as two namespaces, rolled out by the site's CI by digest and never built on the node. A rebuild is written down: apply the Terraform, apply the manifests, then each Helm release at its recorded version.",
-          "he": "האתר הזה ועותק ה־preprod שלו רצים כאן כשני namespaces, מתעדכנים מה־CI של האתר לפי digest ואף פעם לא נבנים על השרת. בנייה מחדש כתובה: להחיל את ה־Terraform, להחיל את ה־manifests, ואז כל התקנת Helm בגרסה שנרשמה לה."
-        },
-        "decisions": [
-          {
-            "title": {
-              "en": "Traefik on the node, not Oracle's load balancer.",
-              "he": "‏Traefik על השרת, לא מאזן העומסים של Oracle."
-            },
-            "body": {
-              "en": "k3s already ships Traefik, so the node takes its own traffic and the free tier's one 10 Mbps load balancer stays unused. Any allowlist by source address needs externalTrafficPolicy: Local on it, because the default rewrites every client's address into an internal one and the allowlist then refuses everybody.",
-              "he": "‏k3s כבר מגיע עם Traefik, אז השרת מקבל את התעבורה שלו בעצמו, ומאזן העומסים היחיד של השכבה החינמית, ‏10 Mbps, נשאר בלי שימוש. כל רשימת היתרים לפי כתובת מקור צריכה עליו ⁦externalTrafficPolicy: Local⁩, כי ברירת המחדל משכתבת את הכתובת של כל לקוח לכתובת פנימית, ואז הרשימה דוחה את כולם."
-            }
-          },
-          {
-            "title": {
-              "en": "The manifests name no image for the site.",
-              "he": "ה־manifests לא נוקבים באימג׳ של האתר."
-            },
-            "body": {
-              "en": "CI owns that field. The site's two Deployments carry no image, so applying the manifests updates everything else and leaves the running digest alone. A manifest that said :latest would put the last release back over whatever CI had rolled out to preprod.",
-              "he": "השדה הזה שייך ל־CI. בשני ה־⁦Deployments⁩ של האתר אין שדה ⁦image⁩, כך שהחלה של ה־manifests מעדכנת את כל השאר ולא נוגעת ב־digest שרץ. manifest שהיה כתוב בו ⁦:latest⁩ היה מחזיר את ה־release האחרון מעל מה שה־CI העלה ל־preprod."
-            }
-          },
-          {
-            "title": {
-              "en": "A deploy credential per environment.",
-              "he": "הרשאת deploy נפרדת לכל סביבה."
-            },
-            "body": {
-              "en": "RBAC grants verbs on objects, not on fields, so permission to patch a Deployment is permission to rewrite its whole pod template: a deploy token is worth everything in its namespace. So preprod and production each have their own account, able to roll out only its own namespace, and the production one can be read only by a release tag.",
-              "he": "‏RBAC נותן פעולות על אובייקטים, לא על שדות, כך שהרשאה לעשות ⁦patch⁩ ל־⁦Deployment⁩ היא הרשאה לשכתב את כל תבנית ה־pod שלו: אסימון deploy שווה את כל מה שיש ב־namespace שלו. לכן ל־preprod ולסביבת הייצור יש חשבון נפרד לכל אחת, שיכול לעדכן רק את ה־namespace שלו, ואת זה של סביבת הייצור אפשר לקרוא רק מתג של release."
-            }
-          }
-        ],
-        "solution": null,
-        "differentiation": null,
-        "evolution": [],
-        "pictures": [],
-        "claims": [],
-        "order": 21,
-        "storyLine": {
-          "en": "The machine under this site, written down so it can be built again.",
-          "he": "המכונה שמתחת לאתר הזה, כתובה כך שאפשר לבנות אותה שוב."
-        }
-      },
-      {
         "slug": "mao",
         "title": "MAO: Magic Art Online",
         "fact": {
@@ -648,10 +397,261 @@ export const CONTENT_SEED: unknown = {
           }
         ],
         "claims": [],
-        "order": 22,
+        "order": 20,
         "storyLine": {
           "en": "In progress: the rules of magic are a C# core, and the engine only draws them.",
           "he": "בעבודה: חוקי הקסם הם ליבה ב־C#, והמנוע רק מצייר אותם."
+        }
+      },
+      {
+        "slug": "portfolio-site",
+        "title": "Portfolio site",
+        "fact": {
+          "en": "This site: a portfolio and notes in English and Hebrew, with its own admin",
+          "he": "האתר הזה: פרויקטים ורשימות באנגלית ובעברית, עם ממשק ניהול משלו"
+        },
+        "fields": [
+          {
+            "kind": "state",
+            "value": "live"
+          },
+          {
+            "kind": "tech",
+            "value": "React 19"
+          },
+          {
+            "kind": "when",
+            "value": "2026"
+          }
+        ],
+        "description": {
+          "en": "The site you are reading: a React single-page app in front of an Express API, with the content in CouchDB and an admin for writing it. Every page is in English and Hebrew, and every release is a tag that promotes images CI already built, tested and scanned.",
+          "he": "האתר שאתם קוראים: אפליקציית עמוד יחיד ב־React מול API ב־Express, עם התוכן ב־CouchDB וממשק ניהול לכתיבה שלו. כל עמוד קיים באנגלית ובעברית, וכל release הוא תג שמקדם אימג׳ים שה־CI כבר בנה, בדק וסרק."
+        },
+        "tech": [
+          "React 19",
+          "TypeScript",
+          "Vite",
+          "Express",
+          "CouchDB",
+          "nginx",
+          "Docker",
+          "Kubernetes",
+          "GitHub Actions"
+        ],
+        "image": "/projects/portfolio_site.jpg",
+        "tint": [
+          35,
+          64,
+          107
+        ],
+        "link": "https://yehudabriskman.com",
+        "linkLabel": "yehudabriskman.com",
+        "links": [],
+        "github": "https://github.com/YehudaBriskman/portfolio_site",
+        "year": "2026",
+        "status": {
+          "en": "Live, released by tag",
+          "he": "פעיל, גרסה חדשה רק מתג"
+        },
+        "state": "live",
+        "highlights": [
+          {
+            "en": "Every page in English and Hebrew, the Hebrew right to left",
+            "he": "כל עמוד באנגלית ובעברית, והעברית מימין לשמאל"
+          },
+          {
+            "en": "A tag promotes the images main already built, tested and scanned; it builds nothing",
+            "he": "תג מקדם את האימג׳ים ש־main כבר בנה, בדק וסרק; הוא לא בונה כלום"
+          },
+          {
+            "en": "Content, pictures and notes are edited in its own admin, as drafts that are then published",
+            "he": "תוכן, תמונות ורשימות נערכים בממשק הניהול של האתר, כטיוטות שמתפרסמות אחר כך"
+          },
+          {
+            "en": "170 merged pull requests",
+            "he": "170 PR שמוזגו"
+          }
+        ],
+        "problem": {
+          "en": "Every word on the home page, the story and the projects used to be a constant in the code, so changing a sentence was a deploy. And a single-page app returns the same empty shell for every address, which is what a crawler or a link preview sees.",
+          "he": "כל מילה בעמוד הבית, בסיפור ובפרויקטים הייתה פעם קבוע בקוד, כך שכל שינוי של משפט היה deploy. ואפליקציית עמוד יחיד מחזירה את אותה מעטפת ריקה לכל כתובת, וזה מה שרואים סורק של מנוע חיפוש או תצוגה מקדימה של קישור."
+        },
+        "role": {
+          "en": "Solo: the React front end, the Express API and its content store, the admin and the MCP server used to write in it, and the CI that builds, tests and releases it.",
+          "he": "לבד: הפרונטאנד ב־React, ה־API ב־Express ומסד התוכן שלו, ממשק הניהול ושרת ה־MCP שכותבים דרכם, וה־CI שבונה, בודק ומוציא גרסאות."
+        },
+        "outcome": {
+          "en": "Live at yehudabriskman.com, with v1.0.0, v1.1.0 and v1.2.0 tagged between 2 and 4 November 2026. Every push to main runs on a preprod copy first, and nothing reaches this site until somebody tags it.",
+          "he": "פעיל ב־⁦yehudabriskman.com⁩, עם ⁦v1.0.0⁩, ⁦v1.1.0⁩ ו־⁦v1.2.0⁩ שתויגו בין 2 ל־4 בנובמבר 2026. כל push ל־main רץ קודם על עותק preprod, ושום דבר לא מגיע לאתר הזה עד שמישהו מתייג אותו."
+        },
+        "decisions": [
+          {
+            "title": {
+              "en": "Merging does not ship. A tag does.",
+              "he": "מיזוג לא עושה deploy. תג כן."
+            },
+            "body": {
+              "en": "A push to main is built, tested, scanned and published, and CI records a release manifest for that commit: the source commit, both images by digest, their build inputs and the scan result. It then rolls out to preprod. Nothing reaches the live site until somebody tags a commit, so a rollback has a name — v1.2.0 is something you can redeploy.",
+              "he": "‏push ל־main נבנה, נבדק, נסרק ומתפרסם, וה־CI רושם release manifest לאותו קומיט: קומיט המקור, שני האימג׳ים לפי digest, הקלטים של הבנייה ותוצאת הסריקה. אחר כך הוא עולה ל־preprod. שום דבר לא מגיע לאתר עד שמישהו מתייג קומיט, כך שלשחזור יש שם — ⁦v1.2.0⁩ הוא משהו שאפשר לעשות לו deploy מחדש."
+            }
+          },
+          {
+            "title": {
+              "en": "A tag builds nothing.",
+              "he": "תג לא בונה כלום."
+            },
+            "body": {
+              "en": "It promotes the digests main's CI already built, tested, scanned and recorded for that commit. A tag on a commit main never recorded fails, saying so, and a release older than the one in production is refused unless the run says it is a rollback. A digest cannot move, and it is the exact image that was scanned.",
+              "he": "הוא מקדם את ה־digests שה־CI של main כבר בנה, בדק, סרק ורשם לאותו קומיט. תג על קומיט ש־main אף פעם לא רשם נכשל, ואומר למה, ו־release ישן יותר מזה שבסביבת הייצור נדחה, אלא אם ההרצה מצהירה שזה שחזור. ‏digest לא יכול לזוז, והוא בדיוק האימג׳ שנסרק."
+            }
+          },
+          {
+            "title": {
+              "en": "The page never waits for the API to paint.",
+              "he": "העמוד אף פעם לא מחכה ל־API כדי להופיע."
+            },
+            "body": {
+              "en": "The site renders from the data files in the repository from the first frame, and swaps in what the content store serves once it answers. A dead API, a body that fails the schema, or a store that was never seeded all leave the files in place, so the page is never blank.",
+              "he": "האתר מצטייר מקובצי הנתונים שבמאגר כבר מהפריים הראשון, ומחליף אותם במה שמסד התוכן מגיש ברגע שהוא עונה. ‏API שלא עונה, תשובה שלא עוברת את הסכמה, או מסד שמעולם לא אוכלס — בכל המקרים האלה הקבצים נשארים, כך שהעמוד אף פעם לא ריק."
+            }
+          }
+        ],
+        "solution": null,
+        "differentiation": null,
+        "evolution": [],
+        "pictures": [],
+        "claims": [],
+        "order": 21,
+        "storyLine": {
+          "en": "Released by tag: a push to main reaches preprod, and only a tag reaches this site.",
+          "he": "גרסאות לפי תג: push ל־main מגיע ל־preprod, ורק תג מגיע לאתר הזה."
+        }
+      },
+      {
+        "slug": "oci-free",
+        "title": "oci-free",
+        "fact": {
+          "en": "The one free-tier ARM node this site runs on, written as code",
+          "he": "שרת ה־ARM החינמי היחיד שהאתר הזה רץ עליו, כתוב כקוד"
+        },
+        "fields": [
+          {
+            "kind": "state",
+            "value": "open-source"
+          },
+          {
+            "kind": "tech",
+            "value": "Terraform"
+          },
+          {
+            "kind": "where",
+            "value": "Oracle Cloud"
+          }
+        ],
+        "description": {
+          "en": "The infrastructure behind this site: Terraform (run with OpenTofu) for an Oracle Cloud Always Free network and its one Ampere ARM instance, and the k3s manifests, pinned Helm releases and scripts that run the site, its preprod copy and their monitoring on it.",
+          "he": "התשתית שמאחורי האתר: Terraform (שמורץ עם OpenTofu) לרשת ב־Oracle Cloud Always Free ולמכונת ה־Ampere ARM היחידה שבה, וה־manifests של k3s, גרסאות Helm נעוצות והסקריפטים שמריצים עליה את האתר, את עותק ה־preprod ואת הניטור שלהם."
+        },
+        "tech": [
+          "Terraform",
+          "OpenTofu",
+          "Oracle Cloud",
+          "k3s",
+          "Kubernetes",
+          "Helm",
+          "Traefik",
+          "cert-manager",
+          "cloud-init",
+          "Prometheus"
+        ],
+        "image": "/projects/oci_free.jpg",
+        "tint": [
+          31,
+          138,
+          91
+        ],
+        "link": null,
+        "linkLabel": null,
+        "links": [],
+        "github": "https://github.com/YehudaBriskman/oci-free",
+        "year": "2026",
+        "status": {
+          "en": "Open source, running this site",
+          "he": "קוד פתוח, מריץ את האתר הזה"
+        },
+        "state": "open-source",
+        "highlights": [
+          {
+            "en": "Fits Oracle's Always Free limits: one ARM instance, 2 OCPU and 12 GB",
+            "he": "נכנס במגבלות Always Free של Oracle: מכונת ARM אחת, 2 OCPU ו־12 GB"
+          },
+          {
+            "en": "Every Helm release installed at a version written in the repository, and CI renders each values file against it",
+            "he": "כל התקנת Helm בגרסה שכתובה במאגר, וה־CI מרנדר מולה כל קובץ ⁦values⁩"
+          },
+          {
+            "en": "Each environment's deploy credential can roll out only its own namespace",
+            "he": "הרשאת ה־deploy של כל סביבה יכולה לעדכן רק את ה־namespace שלה"
+          },
+          {
+            "en": "Two replicas and a disruption budget for the site's web and API, for rollouts with zero downtime",
+            "he": "שני עותקים ותקציב שיבושים (⁦PodDisruptionBudget⁩) ל־⁦web⁩ ול־API של האתר, לעדכונים בלי השבתה"
+          }
+        ],
+        "problem": {
+          "en": "A server set up by hand cannot be built again the same way. Until the chart versions were written down, a rebuild would have installed whatever each chart was on the day, and the site's images used to be built on the node from a copy of a working directory rather than from what was committed.",
+          "he": "שרת שהוקם ביד אי אפשר לבנות שוב באותה צורה. עד שגרסאות ה־charts נכתבו, בנייה מחדש הייתה מתקינה את מה שכל chart היה באותו יום, והאימג׳ים של האתר נבנו על השרת עצמו מעותק של תיקיית עבודה, ולא ממה שנכנס ל־git."
+        },
+        "role": {
+          "en": "Solo: the Terraform for the network and the instance, the cluster's manifests and Helm values, the scripts around them, and the CI that checks every one of them.",
+          "he": "לבד: ה־Terraform לרשת ולמכונה, ה־manifests וקובצי ה־⁦values⁩ של Helm בקלאסטר, הסקריפטים סביבם, וה־CI שבודק כל אחד מהם."
+        },
+        "outcome": {
+          "en": "This site and its preprod copy run here as two namespaces, rolled out by the site's CI by digest and never built on the node. A rebuild is written down: apply the Terraform, apply the manifests, then each Helm release at its recorded version.",
+          "he": "האתר הזה ועותק ה־preprod שלו רצים כאן כשני namespaces, מתעדכנים מה־CI של האתר לפי digest ואף פעם לא נבנים על השרת. בנייה מחדש כתובה: להחיל את ה־Terraform, להחיל את ה־manifests, ואז כל התקנת Helm בגרסה שנרשמה לה."
+        },
+        "decisions": [
+          {
+            "title": {
+              "en": "Traefik on the node, not Oracle's load balancer.",
+              "he": "‏Traefik על השרת, לא מאזן העומסים של Oracle."
+            },
+            "body": {
+              "en": "k3s already ships Traefik, so the node takes its own traffic and the free tier's one 10 Mbps load balancer stays unused. Any allowlist by source address needs externalTrafficPolicy: Local on it, because the default rewrites every client's address into an internal one and the allowlist then refuses everybody.",
+              "he": "‏k3s כבר מגיע עם Traefik, אז השרת מקבל את התעבורה שלו בעצמו, ומאזן העומסים היחיד של השכבה החינמית, ‏10 Mbps, נשאר בלי שימוש. כל רשימת היתרים לפי כתובת מקור צריכה עליו ⁦externalTrafficPolicy: Local⁩, כי ברירת המחדל משכתבת את הכתובת של כל לקוח לכתובת פנימית, ואז הרשימה דוחה את כולם."
+            }
+          },
+          {
+            "title": {
+              "en": "The manifests name no image for the site.",
+              "he": "ה־manifests לא נוקבים באימג׳ של האתר."
+            },
+            "body": {
+              "en": "CI owns that field. The site's two Deployments carry no image, so applying the manifests updates everything else and leaves the running digest alone. A manifest that said :latest would put the last release back over whatever CI had rolled out to preprod.",
+              "he": "השדה הזה שייך ל־CI. בשני ה־⁦Deployments⁩ של האתר אין שדה ⁦image⁩, כך שהחלה של ה־manifests מעדכנת את כל השאר ולא נוגעת ב־digest שרץ. manifest שהיה כתוב בו ⁦:latest⁩ היה מחזיר את ה־release האחרון מעל מה שה־CI העלה ל־preprod."
+            }
+          },
+          {
+            "title": {
+              "en": "A deploy credential per environment.",
+              "he": "הרשאת deploy נפרדת לכל סביבה."
+            },
+            "body": {
+              "en": "RBAC grants verbs on objects, not on fields, so permission to patch a Deployment is permission to rewrite its whole pod template: a deploy token is worth everything in its namespace. So preprod and production each have their own account, able to roll out only its own namespace, and the production one can be read only by a release tag.",
+              "he": "‏RBAC נותן פעולות על אובייקטים, לא על שדות, כך שהרשאה לעשות ⁦patch⁩ ל־⁦Deployment⁩ היא הרשאה לשכתב את כל תבנית ה־pod שלו: אסימון deploy שווה את כל מה שיש ב־namespace שלו. לכן ל־preprod ולסביבת הייצור יש חשבון נפרד לכל אחת, שיכול לעדכן רק את ה־namespace שלו, ואת זה של סביבת הייצור אפשר לקרוא רק מתג של release."
+            }
+          }
+        ],
+        "solution": null,
+        "differentiation": null,
+        "evolution": [],
+        "pictures": [],
+        "claims": [],
+        "order": 22,
+        "storyLine": {
+          "en": "The machine under this site, written down so it can be built again.",
+          "he": "המכונה שמתחת לאתר הזה, כתובה כך שאפשר לבנות אותה שוב."
         }
       },
       {

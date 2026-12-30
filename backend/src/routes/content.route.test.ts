@@ -366,9 +366,9 @@ describe("the crawler renders read the store", () => {
       "2025: Icaros",
       "2026: WindoM",
       "2026: Bothy",
+      "2026: MAO: Magic Art Online",
       "2026: Portfolio site",
       "2026: oci-free",
-      "2026: MAO: Magic Art Online",
       "Now: AI R&amp;D team lead",
     ]);
   });
