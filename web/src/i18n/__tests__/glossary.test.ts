@@ -31,6 +31,11 @@ const EXTRA = [path.join(REPO, "backend/src/services/seo-words.ts")];
 const LATIN_SEEN = new Set<string>([
   /* The owner's job title, as Israeli developers write it and as his LinkedIn has it (data/hebrew.ts, i18n/pages.ts). */
   "AI",
+  /* The game, its engine, its language and what it is exported for (data/hebrew.ts). */
+  "MAO",
+  "Godot",
+  "C",
+  "Windows",
   /* Mail DNS records the owner must publish, named as the provider and the registrar show them (sender/readinessWords.ts); Re and Fwd are the subject prefixes the advice names (campaigns/words.ts). */
   "SPF",
   "DKIM",

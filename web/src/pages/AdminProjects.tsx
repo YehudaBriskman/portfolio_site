@@ -68,6 +68,7 @@ const blank = (order: number): Project => ({
   solution: null,
   differentiation: null,
   evolution: [],
+  pictures: [],
   claims: [],
   order,
   storyLine: { en: "" },
@@ -247,6 +248,31 @@ export default function AdminProjects() {
               )}
             </ListField>
           ),
+          pictures: (
+            <ListField
+              id="project-pictures"
+              path={`${base}.pictures`}
+              legend="More pictures"
+              hint="Shown on the project's page, after the cover."
+              items={p.pictures ?? []}
+              name={(x) => x.caption.en.slice(0, 40) || "New picture"}
+              make={() => ({ src: "", alt: { en: "" }, caption: { en: "" } })}
+              max={8}
+              addLabel="Add a picture"
+              onChange={(next) => set((d) => void (d.pictures = next))}
+            >
+              {(x, i) => (
+                <>
+                  <div className="min-w-0">
+                    <PlainField id={`project-pictures-${i}-src`} path={`${base}.pictures.${i}.src`} label="Image" mono dir="ltr" hint="A picture from the library, /projects/… or https://…" value={x.src} onChange={(v) => set((d) => void (d.pictures[i].src = v))} />
+                    <MediaPicker value={x.src} onChange={(url) => set((d) => void (d.pictures[i].src = url))} />
+                  </div>
+                  <TextField id={`project-pictures-${i}-caption`} path={`${base}.pictures.${i}.caption`} label="Caption" value={x.caption} onChange={(t) => set((d) => void (d.pictures[i].caption = req(t)))} />
+                  <TextField id={`project-pictures-${i}-alt`} path={`${base}.pictures.${i}.alt`} label="Alt text" value={x.alt} onChange={(t) => set((d) => void (d.pictures[i].alt = req(t)))} />
+                </>
+              )}
+            </ListField>
+          ),
           claims: (
             <ListField
               id="project-claims"
@@ -350,6 +376,7 @@ export default function AdminProjects() {
                   </Section>
                   <Section title={w.group.media}>
                     {f.image}
+                    {f.pictures}
                     {f.tint}
                   </Section>
                   <Section title={w.group.details}>
@@ -424,6 +451,7 @@ export default function AdminProjects() {
                     </Section>
                     <Section title={w.group.media}>
                       {f.image}
+                      {f.pictures}
                       {f.tint}
                     </Section>
                     <Section title={w.group.details}>

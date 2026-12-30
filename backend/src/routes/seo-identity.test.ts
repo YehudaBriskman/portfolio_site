@@ -149,7 +149,8 @@ describe("knowsAbout", () => {
         ],
       },
     } as unknown as ContentBundle);
-    expect(list).toEqual(expect.arrayContaining(["React", "Traefik", "Manifest V3", "PostgreSQL", "Frontend development"]));
+    expect(list).toEqual(expect.arrayContaining(["React", "Traefik", "Manifest V3", "PostgreSQL", "Systems integration", "Applied AI"]));
+    expect(list.join(" ")).not.toMatch(/front.?end/i);
     expect(list.filter((x) => x === "React")).toHaveLength(1);
     expect(ALTERNATE_NAMES).not.toContain("Yehuda Briskman");
   });

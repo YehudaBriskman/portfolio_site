@@ -24,6 +24,7 @@ import Figure from "@/components/Figure";
 import Plate from "@/components/projects/Plate";
 import ProjectBrief from "@/components/projects/ProjectBrief";
 import ProjectEvolution from "@/components/projects/ProjectEvolution";
+import ProjectPictures from "@/components/projects/ProjectPictures";
 import ProjectDecisions from "@/components/projects/ProjectDecisions";
 import ProjectStack from "@/components/projects/ProjectStack";
 import ProjectAbout, { CountValue, FactList, FactRow } from "@/components/projects/ProjectAbout";
@@ -687,6 +688,12 @@ export default function Project() {
                     </div>
                   )}
                 </section>
+
+                {entry.pictures.length > 0 && (
+                  <Arrive className={styles.card}>
+                    <ProjectPictures pictures={entry.pictures} />
+                  </Arrive>
+                )}
 
                 {(entry.problem || entry.solution || entry.differentiation || entry.role || entry.outcome) && (
                   <Arrive className={styles.card}>

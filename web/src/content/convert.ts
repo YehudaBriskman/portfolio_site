@@ -57,6 +57,7 @@ function projectToStore(p: Project): StoreProject {
     solution: p.solution ? t(p.solution) : null,
     differentiation: p.differentiation ? t(p.differentiation) : null,
     evolution: (p.evolution ?? []).map((s) => ({ when: s.when, what: t(s.what) })),
+    pictures: (p.pictures ?? []).map((x, i) => ({ src: x.src, alt: tt(x.alt, he?.pictures?.[i]?.alt), caption: tt(x.caption, he?.pictures?.[i]?.caption) })),
     claims: [],
     order: p.order,
     storyLine: tt(LINES[p.slug] ?? "", he?.storyLine),
@@ -74,7 +75,7 @@ export function seedBundle(): ContentBundle {
         return { id: r.id, when: tt(r.when, he?.when), title: tt(r.title, he?.title), lines: r.lines.map((l, i) => tt(l, he?.lines[i])) };
       }),
       layouts: { ...LAYOUTS },
-      images: Object.fromEntries(Object.entries(IMAGES).map(([id, img]) => [id, { src: img.src, alt: t(img.alt) }])),
+      images: Object.fromEntries(Object.entries(IMAGES).map(([id, img]) => [id, { src: img.src, alt: tt(img.alt, STORY_HE.images[id]) }])),
       interludes: INTERLUDES.map((i) => ({ id: i.id, after: i.after, words: { en: i.words.en, he: i.words.he } })),
     },
     siteCopy: {
@@ -176,6 +177,7 @@ function projectFromStore(p: StoreProject, tx: (x: Text) => string): Project {
   if (p.solution) out.solution = tx(p.solution);
   if (p.differentiation) out.differentiation = tx(p.differentiation);
   if (p.evolution?.length) out.evolution = p.evolution.map((s) => ({ when: s.when, what: tx(s.what) }));
+  if (p.pictures?.length) out.pictures = p.pictures.map((x) => ({ src: x.src, alt: tx(x.alt), caption: tx(x.caption) }));
   return out;
 }
 

@@ -58,6 +58,7 @@ const entry = (over: Partial<ProjectEntry> = {}, c: Partial<Collection> = {}): P
   solution: null,
   differentiation: null,
   evolution: [],
+  pictures: [],
   decisions: [],
   primaryLink: null,
   otherLinks: [],

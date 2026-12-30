@@ -168,6 +168,8 @@ export const ProjectSchema = z.object({
   differentiation: text(1500).nullable().default(null),
   /** How it grew, oldest first. Releases themselves are GitHub's to list. */
   evolution: z.array(z.object({ when: z.string().trim().min(1, "When is required").max(24), what: text(240) })).max(8).default([]),
+  /** Further pictures for the detail page, after the cover. The caption is read, the alt describes. */
+  pictures: z.array(z.object({ src: ImageRefSchema, alt: text(240), caption: text(160) })).max(8).default([]),
   /** Admin only. */
   claims: z.array(ClaimSchema).max(20).default([]),
   /** Ascending. Under 20 is featured; everything else is the archive. */
@@ -196,7 +198,7 @@ export const StoryContentSchema = z
   .object({
     /** The first beat; its year is the hero's `shippingSince`. */
     start: z.object({ title: text(80), lines: Lines }),
-    /** The role beats, in order, after the projects. */
+    /** The role beats, in order. One whose `when` holds a year sits at that year, before its projects; the rest close the story. */
     roles: z
       .array(z.object({ id: SlugSchema, when: text(24), title: text(80), lines: Lines }))
       .max(12),

@@ -59,7 +59,7 @@ describe("a missing Hebrew, on a Hebrew page", () => {
 
   it("comes back as an LTR isolate on every kind of surface", () => {
     const now = he.story.hand.roles.find((r) => r.id === "now")!;
-    expect(now.lines[1]).toBe(`${LRI}Still writing and reviewing code every day.${PDI}`);
+    expect(now.lines[1]).toBe(`${LRI}Bridging AI research and software engineering, and still writing code every day.${PDI}`);
     expect(he.projects[0].highlights[0].startsWith(LRI)).toBe(true);
     expect(he.projects[0].decisions![0].body.endsWith(PDI)).toBe(true);
     expect(he.site.footer.colophon.startsWith(LRI)).toBe(true);
@@ -68,7 +68,7 @@ describe("a missing Hebrew, on a Hebrew page", () => {
 
   it("keeps the English page's text exactly as written", () => {
     const en = localize(bare, "en");
-    expect(en.story.hand.roles[2].lines[1]).toBe("Still writing and reviewing code every day.");
+    expect(en.story.hand.roles[2].lines[1]).toBe("Bridging AI research and software engineering, and still writing code every day.");
     expect(JSON.stringify(en)).not.toMatch(/[⁦⁩]/);
   });
 

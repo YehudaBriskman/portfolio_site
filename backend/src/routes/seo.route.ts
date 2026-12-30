@@ -594,17 +594,25 @@ page("/projects", async (_req, res, lang) => {
 page("/story", async (_req, res, lang) => {
   const w = SEO_WORDS[lang];
   /* The beats, from the store the page reads (#163), in the page's order:
-     the start, every project by year, then the roles. */
+     the start, then projects and dated roles by year, then the rest. */
   const c = await publishedBundleOrSeed();
   const lines = (ls: Text[]) => ls.map((l) => tx(l, lang)).join(" ");
   const projects = [...c.projects.items].sort((a, b) => Number(a.year) - Number(b.year) || a.order - b.order);
+  /* A role whose `when` holds a year sits at it, as buildStory orders them. */
+  const roles = c.story.roles.map((r) => ({
+    year: Number(/\d{4}/.exec(r.when.en)?.[0] ?? Infinity),
+    html: `<li><h2>${tx(r.when, lang)}: ${tx(r.title, lang)}</h2><p>${lines(r.lines)}</p></li>`,
+  }));
+  const dated = projects.map((p) => ({
+    year: Number(p.year),
+    html: `<li><h2>${escapeHtml(p.year)}: <a href="${href(`/projects/${p.slug}`, lang)}">${en(p.title, lang)}</a></h2><p>${tx(p.fact, lang)}. ${tx(p.storyLine, lang)}</p></li>`,
+  }));
+  /* Stable, so within a year the roles come before the projects. */
+  const timeline = [...roles.filter((r) => r.year < Infinity), ...dated].sort((a, b) => a.year - b.year);
   const beats = [
     `<li><h2>${c.siteCopy.hero.shippingSince}: ${tx(c.story.start.title, lang)}</h2><p>${lines(c.story.start.lines)}</p></li>`,
-    ...projects.map(
-      (p) =>
-        `<li><h2>${escapeHtml(p.year)}: <a href="${href(`/projects/${p.slug}`, lang)}">${en(p.title, lang)}</a></h2><p>${tx(p.fact, lang)}. ${tx(p.storyLine, lang)}</p></li>`,
-    ),
-    ...c.story.roles.map((r) => `<li><h2>${tx(r.when, lang)}: ${tx(r.title, lang)}</h2><p>${lines(r.lines)}</p></li>`),
+    ...timeline.map((b) => b.html),
+    ...roles.filter((r) => r.year === Infinity).map((r) => r.html),
   ].join("");
   await sendShell(res, {
     ...at("/story", lang),
@@ -1038,6 +1046,8 @@ function projectHtml(v: ProjectView, others: ProjectView[], notes: { area: Colle
     for (const t of [e.problem, e.solution, e.differentiation, e.role, e.outcome]) if (t) parts.push(`<p>${tx(t, lang)}</p>`);
     if (e.evolution.length)
       parts.push(`<h2>${escapeHtml(w.evolution)}</h2><ul>${e.evolution.map((s) => `<li>${en(s.when, lang)}: ${tx(s.what, lang)}</li>`).join("")}</ul>`);
+    if (e.pictures?.length)
+      parts.push(`<h2>${escapeHtml(w.pictures)}</h2>${e.pictures.map((p) => `<figure><img src="${escapeHtml(p.src)}" alt="${escapeHtml((lang === "he" && p.alt.he) || p.alt.en)}" loading="lazy" /><figcaption>${tx(p.caption, lang)}</figcaption></figure>`).join("")}`);
     if (e.highlights.length) parts.push(`<h2>${escapeHtml(w.worthKnowing)}</h2><ul>${e.highlights.map((h) => `<li>${tx(h, lang)}</li>`).join("")}</ul>`);
     for (const [kind, heading] of [["product", w.productDecisions], ["engineering", w.engineeringDecisions], [undefined, w.decisions]] as const) {
       const rows = e.decisions.filter((d) => d.kind === kind);

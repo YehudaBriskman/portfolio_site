@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import ProjectBrief from "@/components/projects/ProjectBrief";
 import ProjectDecisions from "@/components/projects/ProjectDecisions";
 import ProjectEvolution from "@/components/projects/ProjectEvolution";
+import ProjectPictures from "@/components/projects/ProjectPictures";
 import type { ProjectEntry } from "@/hooks/useProjects";
 
 const entry = (over: Partial<ProjectEntry>) =>
@@ -44,5 +45,14 @@ describe("the project page's new sections (#951)", () => {
     rerender(<ProjectEvolution steps={[{ when: "2025", what: "First release" }]} />);
     expect(headings()).toEqual(["How it grew"]);
     expect(screen.getByRole("listitem")).toHaveTextContent("2025First release");
+  });
+
+  it("shows further pictures with their captions, and nothing at all without one", () => {
+    const { container, rerender } = render(<ProjectPictures pictures={[]} />);
+    expect(container).toBeEmptyDOMElement();
+    rerender(<ProjectPictures pictures={[{ src: "/projects/mao_dig.jpg", alt: "A spade in a hillside", caption: "Digging" }]} />);
+    expect(headings()).toEqual(["Pictures"]);
+    expect(screen.getByRole("img", { name: "A spade in a hillside" })).toHaveAttribute("loading", "lazy");
+    expect(screen.getByRole("figure")).toHaveTextContent("Digging");
   });
 });

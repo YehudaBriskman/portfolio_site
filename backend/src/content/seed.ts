@@ -129,11 +129,12 @@ export const CONTENT_SEED: unknown = {
         "solution": null,
         "differentiation": null,
         "evolution": [],
+        "pictures": [],
         "claims": [],
         "order": 10,
         "storyLine": {
-          "en": "Published in the Chrome Web Store: a review, a privacy policy, an update channel.",
-          "he": "מפורסם ב־Chrome Web Store: בדיקה של החנות, מדיניות פרטיות, ערוץ עדכונים."
+          "en": "I founded it and run it: in the Chrome Web Store, with calendar, mail and music integrations.",
+          "he": "ייסדתי אותו ואני מפעיל אותו: ב־Chrome Web Store, עם אינטגרציות ליומן, לדואר ולמוזיקה."
         }
       },
       {
@@ -248,6 +249,7 @@ export const CONTENT_SEED: unknown = {
         "solution": null,
         "differentiation": null,
         "evolution": [],
+        "pictures": [],
         "claims": [],
         "order": 11,
         "storyLine": {
@@ -372,6 +374,7 @@ export const CONTENT_SEED: unknown = {
         "solution": null,
         "differentiation": null,
         "evolution": [],
+        "pictures": [],
         "claims": [],
         "order": 20,
         "storyLine": {
@@ -497,11 +500,158 @@ export const CONTENT_SEED: unknown = {
         "solution": null,
         "differentiation": null,
         "evolution": [],
+        "pictures": [],
         "claims": [],
         "order": 21,
         "storyLine": {
           "en": "The machine under this site, written down so it can be built again.",
           "he": "המכונה שמתחת לאתר הזה, כתובה כך שאפשר לבנות אותה שוב."
+        }
+      },
+      {
+        "slug": "mao",
+        "title": "MAO: Magic Art Online",
+        "fact": {
+          "en": "A game about researching and inventing magic in a persistent world",
+          "he": "משחק על חקר והמצאה של קסם בעולם מתמשך"
+        },
+        "fields": [
+          {
+            "kind": "state",
+            "value": "in-progress"
+          },
+          {
+            "kind": "tech",
+            "value": "Godot + C#"
+          },
+          {
+            "kind": "when",
+            "value": "2026"
+          }
+        ],
+        "description": {
+          "en": "A game in early development where magic is something you research and invent. The rules of magic, the terrain and the world generator are a C# core that knows nothing about the engine, and Godot draws them and plays them.",
+          "he": "משחק בשלבי פיתוח מוקדמים, שבו קסם הוא משהו שחוקרים וממציאים. חוקי הקסם, הקרקע ומחולל העולם הם ליבה ב־C# שלא יודעת דבר על המנוע, ו־Godot מצייר אותם ומפעיל אותם."
+        },
+        "tech": [
+          "C#",
+          ".NET 10",
+          "Godot 4.8",
+          "GDScript",
+          "Python",
+          "GitHub Actions"
+        ],
+        "image": "/projects/mao.jpg",
+        "tint": [
+          42,
+          100,
+          112
+        ],
+        "link": null,
+        "linkLabel": null,
+        "links": [],
+        "github": "https://github.com/MagicArtOnline/mao",
+        "year": "2026",
+        "status": {
+          "en": "In progress, not released",
+          "he": "בעבודה, עוד לא יצא"
+        },
+        "state": "in-progress",
+        "highlights": [
+          {
+            "en": "The magic, the terrain rules and the world generator are plain C#, with no engine in them",
+            "he": "הקסם, חוקי הקרקע ומחולל העולם הם C# רגיל, בלי שום מנוע בפנים"
+          },
+          {
+            "en": "A spell is a graph, put together in a workbench inside the game",
+            "he": "כישוף הוא גרף, שמרכיבים בשולחן עבודה בתוך המשחק"
+          },
+          {
+            "en": "Dig the ground and put it back: a save keeps the list of changes",
+            "he": "אפשר לחפור בקרקע ולהחזיר אותה: השמירה מחזיקה את רשימת השינויים"
+          },
+          {
+            "en": "The land is generated and streams in around the player",
+            "he": "הקרקע נוצרת בקוד ונטענת סביב השחקן תוך כדי הליכה"
+          }
+        ],
+        "problem": {
+          "en": "In most games magic is a fixed list of spells. The question here is what happens when it has rules a player can study, test and build on, in a world that keeps what they changed.",
+          "he": "ברוב המשחקים קסם הוא רשימה קבועה של כישופים. השאלה כאן היא מה קורה כשיש לו חוקים ששחקן יכול ללמוד, לבדוק ולבנות עליהם, בעולם ששומר את מה ששינו בו."
+        },
+        "role": {
+          "en": "Solo, working alongside AI coding agents: the design, the architecture, the C# core, the Godot client, and the checks every change has to pass.",
+          "he": "לבד, לצד סוכני קוד של AI: העיצוב, הארכיטקטורה, ליבת ה־C#, הלקוח ב־Godot, והבדיקות שכל שינוי חייב לעבור."
+        },
+        "outcome": {
+          "en": "A character who walks, runs, gathers, digs and casts in an open land, exported for Windows by CI. It is still a set of technical experiments, and there is no public release.",
+          "he": "דמות שהולכת, רצה, אוספת, חופרת ומטילה כישופים בקרקע פתוחה, עם גרסת Windows שה־CI מייצא. זה עדיין אוסף של ניסויים טכניים, ואין גרסה ציבורית."
+        },
+        "decisions": [
+          {
+            "title": {
+              "en": "The magic does not know the engine.",
+              "he": "הקסם לא מכיר את המנוע."
+            },
+            "body": {
+              "en": "The magic model, the terrain rules and the world generator are plain C# with no Godot in them, so they run and are tested without opening a game. CI checks the direction of every dependency, and that check has a test of its own that plants violations and requires each one to be caught.",
+              "he": "מודל הקסם, חוקי הקרקע ומחולל העולם הם C# רגיל בלי Godot בפנים, ולכן הם רצים ונבדקים בלי לפתוח משחק. ה־CI בודק את הכיוון של כל תלות, ולבדיקה הזאת יש בדיקה משלה, ששותלת הפרות ודורשת שכל אחת מהן תיתפס."
+            }
+          },
+          {
+            "title": {
+              "en": "The saved world is a list of changes.",
+              "he": "העולם השמור הוא רשימת שינויים."
+            },
+            "body": {
+              "en": "One list of digs and fills is the only truth about the ground. What is drawn and what the player stands on are caches rebuilt from it, so the terrain renderer can be swapped without touching a save, and an edit that breaks a rule is refused before anything on the screen moves.",
+              "he": "רשימה אחת של חפירות ומילויים היא האמת היחידה על הקרקע. מה שמצויר ומה שהשחקן עומד עליו הם עותקים שנבנים ממנה, ולכן אפשר להחליף את מנוע הקרקע בלי לגעת בשמירה, ועריכה ששוברת חוק נדחית לפני שמשהו על המסך זז."
+            }
+          }
+        ],
+        "solution": null,
+        "differentiation": null,
+        "evolution": [],
+        "pictures": [
+          {
+            "src": "/projects/mao_lantern.jpg",
+            "alt": {
+              "en": "The traveller stands in a meadow at dusk holding a lit lantern. Behind him are a great tree, a pine wood and a fence; a mana bar and a row of spells sit along the bottom of the screen.",
+              "he": "הנוסע עומד באחו בשעת דמדומים ומחזיק פנס דולק. מאחוריו עץ ענק, יער אורנים וגדר, ובתחתית המסך מד המאנה ושורת הכישופים."
+            },
+            "caption": {
+              "en": "The traveller, with the lantern out.",
+              "he": "הנוסע, עם הפנס ביד."
+            }
+          },
+          {
+            "src": "/projects/mao_dig.jpg",
+            "alt": {
+              "en": "The traveller in a teal coat, seen from the side in the morning, lifting a spade loaded with dark earth out of the grass. Behind him are a fence, a barrel, a crate and pine trees.",
+              "he": "הנוסע במעיל טורקיז, מהצד, באור בוקר, מרים מהדשא כף של את חפירה מלאה באדמה כהה. מאחוריו גדר, חבית, ארגז ועצי אורן."
+            },
+            "caption": {
+              "en": "Digging: the ground changes, and a save keeps it.",
+              "he": "חפירה: הקרקע משתנה, והשמירה זוכרת את זה."
+            }
+          },
+          {
+            "src": "/projects/mao_swamp.jpg",
+            "alt": {
+              "en": "The traveller stands in a wide wetland of tall grass and bare dead trees, with the low sun shining on the water behind him through haze.",
+              "he": "הנוסע עומד בביצה רחבה של עשב גבוה ועצים יבשים, והשמש הנמוכה מנצנצת על המים מאחוריו דרך האובך."
+            },
+            "caption": {
+              "en": "The swamp, one of the generated lands.",
+              "he": "הביצה, אחת הקרקעות שהמחולל יוצר."
+            }
+          }
+        ],
+        "claims": [],
+        "order": 22,
+        "storyLine": {
+          "en": "In progress: the rules of magic are a C# core, and the engine only draws them.",
+          "he": "בעבודה: חוקי הקסם הם ליבה ב־C#, והמנוע רק מצייר אותם."
         }
       },
       {
@@ -559,6 +709,7 @@ export const CONTENT_SEED: unknown = {
         "solution": null,
         "differentiation": null,
         "evolution": [],
+        "pictures": [],
         "claims": [],
         "order": 50,
         "storyLine": {
@@ -621,6 +772,7 @@ export const CONTENT_SEED: unknown = {
         "solution": null,
         "differentiation": null,
         "evolution": [],
+        "pictures": [],
         "claims": [],
         "order": 51,
         "storyLine": {
@@ -647,8 +799,8 @@ export const CONTENT_SEED: unknown = {
       {
         "id": "full-stack",
         "when": {
-          "en": "Then",
-          "he": "אחר כך"
+          "en": "2023 – 2024",
+          "he": "2023–2024"
         },
         "title": {
           "en": "Full-stack engineer",
@@ -656,25 +808,29 @@ export const CONTENT_SEED: unknown = {
         },
         "lines": [
           {
-            "en": "Building software across the whole stack.",
-            "he": "בונה תוכנה בכל השכבות."
+            "en": "Full-stack applications, backend services and system integrations.",
+            "he": "אפליקציות פול־סטאק, שירותי בקאנד ואינטגרציות בין מערכות."
           }
         ]
       },
       {
         "id": "team-lead",
         "when": {
-          "en": "Then",
-          "he": "אחר כך"
+          "en": "2024 – 2026",
+          "he": "2024–2026"
         },
         "title": {
-          "en": "Technical team lead",
-          "he": "ראש צוות טכני"
+          "en": "Full-stack engineer & team leader",
+          "he": "מהנדס פול־סטאק וראש צוות"
         },
         "lines": [
           {
-            "en": "Led a small team that built and ran internal software.",
-            "he": "הוביל צוות קטן שבנה ותפעל תוכנה פנימית."
+            "en": "Led a software team while building end-to-end systems and AI-integrated applications.",
+            "he": "הובלתי צוות תוכנה תוך כדי בנייה של מערכות מקצה לקצה ואפליקציות עם AI."
+          },
+          {
+            "en": "Hands-on engineering, technical leadership and mentoring.",
+            "he": "הנדסה בידיים, הובלה טכנית וליווי של מפתחים."
           }
         ]
       },
@@ -690,12 +846,12 @@ export const CONTENT_SEED: unknown = {
         },
         "lines": [
           {
-            "en": "Leading an AI research and development team.",
-            "he": "מוביל צוות מחקר ופיתוח בתחום ה־AI."
+            "en": "Leading an AI research and development team: technical direction, delivery and people.",
+            "he": "מוביל צוות מחקר ופיתוח בתחום ה־AI: כיוון טכני, מסירה ואנשים."
           },
           {
-            "en": "Still writing and reviewing code every day.",
-            "he": "ועדיין כותב קוד ועושה code review כל יום."
+            "en": "Bridging AI research and software engineering, and still writing code every day.",
+            "he": "מחבר בין מחקר AI להנדסת תוכנה, ועדיין כותב קוד כל יום."
           }
         ]
       }
@@ -706,11 +862,27 @@ export const CONTENT_SEED: unknown = {
       "bothy": "overlap",
       "now": "under"
     },
-    "images": {},
+    "images": {
+      "mao": {
+        "src": "/projects/mao.jpg",
+        "alt": {
+          "en": "The traveller in a teal cloak looks over an evening camp: a lit cabin, a campfire, a workbench and a pine wood under a wide sky.",
+          "he": "הנוסע בגלימה בצבע טורקיז משקיף על מחנה בערב: בקתה מוארת, מדורה, שולחן עבודה ויער אורנים מתחת לשמיים רחבים."
+        }
+      }
+    },
     "interludes": [
       {
+        "id": "loop-team",
+        "after": "full-stack",
+        "words": {
+          "en": "Then, a team.",
+          "he": "ואז — צוות."
+        }
+      },
+      {
         "id": "loop-open",
-        "after": "programming-with-yehuda",
+        "after": "icaros",
         "words": {
           "en": "Things other people could open.",
           "he": "דברים שאחרים יכולים לפתוח."
@@ -722,14 +894,6 @@ export const CONTENT_SEED: unknown = {
         "words": {
           "en": "Then, things they relied on.",
           "he": "ואז — מערכות שאחרים סומכים עליהן."
-        }
-      },
-      {
-        "id": "loop-team",
-        "after": "full-stack",
-        "words": {
-          "en": "Then, a team.",
-          "he": "ואז — צוות."
         }
       }
     ]
@@ -751,8 +915,8 @@ export const CONTENT_SEED: unknown = {
       },
       "phrases": [
         {
-          "en": "Technology",
-          "he": "טכנולוגיה"
+          "en": "Integrations",
+          "he": "אינטגרציות"
         },
         {
           "en": "Product builder",
@@ -791,6 +955,10 @@ export const CONTENT_SEED: unknown = {
             {
               "en": "I lead an AI research and development team, and I still write and review code every day. I never wanted the version of the job where you stop.",
               "he": "אני מוביל צוות מחקר ופיתוח בתחום ה־AI, ועדיין כותב קוד ועושה code review כל יום. אף פעם לא רציתי את הגרסה של התפקיד שבה מפסיקים."
+            },
+            {
+              "en": "Most of my work is where systems meet: integrations, architecture, and turning AI research into software people use.",
+              "he": "רוב העבודה שלי היא במקום שבו מערכות נפגשות: אינטגרציות, ארכיטקטורה, והפיכת מחקר AI לתוכנה שאנשים משתמשים בה."
             }
           ]
         },
@@ -801,8 +969,8 @@ export const CONTENT_SEED: unknown = {
           },
           "lines": [
             {
-              "en": "Before that I was a full-stack engineer at Momentum Tailored Solutions.",
-              "he": "לפני כן הייתי מהנדס פול־סטאק ב־Momentum Tailored Solutions."
+              "en": "Before that I led a software team that built end-to-end systems and AI-integrated applications, and I was a full-stack engineer at Momentum Tailored Solutions.",
+              "he": "לפני כן הובלתי צוות תוכנה שבנה מערכות מקצה לקצה ואפליקציות עם AI, והייתי מהנדס פול־סטאק ב־Momentum Tailored Solutions."
             }
           ]
         },
@@ -815,6 +983,10 @@ export const CONTENT_SEED: unknown = {
             {
               "en": "Outside work I ship my own products end to end: WindoM, a Chrome extension published in the Web Store, and Bothy, a console that reports what's running by asking Docker rather than by reading a list someone has to remember to update.",
               "he": "מחוץ לעבודה אני בונה מוצרים משלי מקצה לקצה: WindoM, תוסף ל־Chrome שמפורסם ב־Chrome Web Store, ו־Bothy, קונסולה שמדווחת מה רץ בכך שהיא שואלת את Docker, במקום לקרוא רשימה שמישהו צריך לזכור לעדכן."
+            },
+            {
+              "en": "The newest one is MAO, a game about researching and inventing magic.",
+              "he": "החדש שבהם הוא MAO, משחק על חקר והמצאה של קסם."
             }
           ]
         }
