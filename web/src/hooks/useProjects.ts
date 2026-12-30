@@ -6,7 +6,7 @@ import {
   projects as seedTable,
   seedToCollection,
   type Project,
-  type ProjectDecision, type ProjectStep,
+  type ProjectDecision, type ProjectPicture, type ProjectStep,
   type ProjectTint,
 } from "@/data/projects";
 
@@ -60,6 +60,9 @@ export type ProjectEntry = {
   solution: string | null;
   differentiation: string | null;
   evolution: ProjectStep[];
+  pictures: ProjectPicture[];
+  /** Picked for the home page, in the admin's project list. */
+  home: boolean;
   decisions: ProjectDecision[];
   /** The live product, never the repository — that has its own pill. */
   primaryLink: ProjectLink | null;
@@ -157,11 +160,17 @@ export function merge(collections: Collection[], seeds: Project[] = seedTable): 
         solution: seed?.solution ?? null,
         differentiation: seed?.differentiation ?? null,
         evolution: seed?.evolution ?? [],
+        pictures: seed?.pictures ?? [],
+        /* A published area with no project entry has nowhere to be picked. */
+        home: seed ? (seed.home ?? true) : false,
         decisions: seed?.decisions ?? [],
         ...splitLinks(c),
       };
     });
 }
+
+/** The projects the owner picked for the home page, in the catalogue's order. */
+export const homeProjects = (items: ProjectEntry[]): ProjectEntry[] => items.filter((p) => p.home);
 
 /*
  * Related projects for a detail page.

@@ -73,6 +73,9 @@ export type ProjectDecision = {
  */
 export type ProjectTint = readonly [number, number, number];
 
+/** One picture on the detail page: the caption is read, the alt describes. */
+export type ProjectPicture = { src: string; alt: string; caption: string };
+
 export type Project = {
   /** Must match the collection slug, or the CMS entry will not replace it. */
   slug: string;
@@ -142,8 +145,12 @@ export type Project = {
   differentiation?: string;
   /** How it grew, oldest first. */
   evolution?: ProjectStep[];
+  /** Further pictures for the detail page, after the cover. */
+  pictures?: ProjectPicture[];
   /** Decisions worth defending, with the reasoning. Shown in full on the detail page. */
   decisions?: ProjectDecision[];
+  /** Whether the home page shows it; absent is yes. */
+  home?: boolean;
   /** Ascending. Under 20 is featured; everything else is the archive. */
   order: number;
 };
@@ -272,6 +279,75 @@ export const projects: Project[] = [
   },
   {
     /*
+     * The game (2026-12-30), from its public repository's README, its
+     * architecture and terrain notes and its merged pull requests. Every
+     * picture is a frame of the game itself, rendered by the repository's own
+     * tools/screenshot. The design repository is private and is not quoted.
+     */
+    slug: "mao",
+    title: "MAO: Magic Art Online",
+    fact: "A game about researching and inventing magic in a persistent world",
+    fields: [
+      { kind: "state", value: "in-progress" },
+      { kind: "tech", value: "Godot + C#" },
+      { kind: "when", value: "2026" },
+    ],
+    /* #2A6470 — the traveller's coat in the cover, the one cool colour in a
+       warm evening. */
+    tint: [42, 100, 112],
+    description:
+      "A game in early development where magic is something you research and invent. The rules of magic, the terrain and the world generator are a C# core that knows nothing about the engine, and Godot draws them and plays them.",
+    tech: ["C#", ".NET 10", "Godot 4.8", "GDScript", "Python", "GitHub Actions"],
+    image: "/projects/mao.jpg",
+    github: "https://github.com/MagicArtOnline/mao",
+    year: "2026",
+    status: "In progress, not released",
+    state: "in-progress",
+    highlights: [
+      "The magic, the terrain rules and the world generator are plain C#, with no engine in them",
+      "A spell is a graph, put together in a workbench inside the game",
+      "Dig the ground and put it back: a save keeps the list of changes",
+      "The land is generated and streams in around the player",
+    ],
+    problem:
+      "In most games magic is a fixed list of spells. The question here is what happens when it has rules a player can study, test and build on, in a world that keeps what they changed.",
+    role:
+      "Solo, working alongside AI coding agents: the design, the architecture, the C# core, the Godot client, and the checks every change has to pass.",
+    outcome:
+      "A character who walks, runs, gathers, digs and casts in an open land, exported for Windows by CI. It is still a set of technical experiments, and there is no public release.",
+    pictures: [
+      {
+        src: "/projects/mao_lantern.jpg",
+        alt: "The traveller stands in a meadow at dusk holding a lit lantern. Behind him are a great tree, a pine wood and a fence; a mana bar and a row of spells sit along the bottom of the screen.",
+        caption: "The traveller, with the lantern out.",
+      },
+      {
+        src: "/projects/mao_dig.jpg",
+        alt: "The traveller in a teal coat, seen from the side in the morning, lifting a spade loaded with dark earth out of the grass. Behind him are a fence, a barrel, a crate and pine trees.",
+        caption: "Digging: the ground changes, and a save keeps it.",
+      },
+      {
+        src: "/projects/mao_swamp.jpg",
+        alt: "The traveller stands in a wide wetland of tall grass and bare dead trees, with the low sun shining on the water behind him through haze.",
+        caption: "The swamp, one of the generated lands.",
+      },
+    ],
+    decisions: [
+      {
+        title: "The magic does not know the engine.",
+        body:
+          "The magic model, the terrain rules and the world generator are plain C# with no Godot in them, so they run and are tested without opening a game. CI checks the direction of every dependency, and that check has a test of its own that plants violations and requires each one to be caught.",
+      },
+      {
+        title: "The saved world is a list of changes.",
+        body:
+          "One list of digs and fills is the only truth about the ground. What is drawn and what the player stands on are caches rebuilt from it, so the terrain renderer can be swapped without touching a save, and an edit that breaks a rule is refused before anything on the screen moves.",
+      },
+    ],
+    order: 20,
+  },
+  {
+    /*
      * This site (2026-11-04). Every sentence is from the repository's README,
      * its release tags and its merged pull requests; the count is
      * `gh pr list --state merged` on the day it was written.
@@ -329,7 +405,7 @@ export const projects: Project[] = [
       },
     ],
     /* 20 and up: listed, not pinned. Pinning is the owner's call. */
-    order: 20,
+    order: 21,
   },
   {
     /*
@@ -387,7 +463,7 @@ export const projects: Project[] = [
           "RBAC grants verbs on objects, not on fields, so permission to patch a Deployment is permission to rewrite its whole pod template: a deploy token is worth everything in its namespace. So preprod and production each have their own account, able to roll out only its own namespace, and the production one can be read only by a release tag.",
       },
     ],
-    order: 21,
+    order: 22,
   },
   {
     slug: "programming-with-yehuda",
@@ -415,6 +491,7 @@ export const projects: Project[] = [
     status: "Learning project",
     state: "archive",
     highlights: [],
+    home: false,
     order: 50,
   },
   {
@@ -441,6 +518,7 @@ export const projects: Project[] = [
     status: "Learning project",
     state: "archive",
     highlights: [],
+    home: false,
     order: 51,
   },
 ];

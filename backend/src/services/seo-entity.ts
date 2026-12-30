@@ -72,7 +72,7 @@ const DESCRIPTION: Record<Lang, string> = {
 };
 
 /** The fields the work is in, as the site describes it. */
-const FIELDS = ["Frontend development", "Full-stack development", "Technical leadership", "Web accessibility"];
+const FIELDS = ["Systems integration", "Software architecture", "Applied AI", "Full-stack development", "Technical leadership"];
 
 /**
  * What the projects are built with, from the store's project table: each

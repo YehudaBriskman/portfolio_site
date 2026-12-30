@@ -15,14 +15,25 @@ const LINES = Object.fromEntries(projects.map((p) => [p.slug, "A line."]));
 const extra = (slug: string, year: string): Project => ({ ...projects[0], slug, year });
 
 describe("buildStory", () => {
-  it("runs start, every project in year order, then the two roles", () => {
+  it("runs start, then roles and projects in year order, and closes on now", () => {
     const { beats } = buildStory();
     expect(beats[0]).toMatchObject({ kind: "start", when: String(plate.shippingSince) });
-    expect(beats.slice(-2).map((b) => b.kind)).toEqual(["role", "role"]);
-    expect(beats.at(-1)!.when).toBe("Now");
+    expect(beats.at(-1)).toMatchObject({ kind: "role", when: "Now" });
+    expect(beats.slice(1, 3).map((b) => b.id)).toEqual(["full-stack", "team-lead"]);
 
-    const years = beats.filter((b) => b.kind === "project").map((b) => Number(b.when));
+    const years = beats.slice(0, -1).map((b) => Number(b.when.slice(0, 4)));
     expect(years).toEqual([...years].sort((a, b) => a - b));
+  });
+
+  it("puts a dated role before its year's projects, and an undated one last", () => {
+    const role = (id: string, when: string) => ({ id, when, title: "Role", lines: ["A line."] });
+    const roles = [role("a", "Then"), role("b", "2026 – 2027"), role("c", "2025")];
+    const { beats } = buildStory(projects, LINES, {}, [], {}, { start: { title: "Start", lines: ["A line."] }, roles, shippingSince: 2021 });
+    const ids = beats.map((b) => b.id);
+    expect(ids.at(-1)).toBe("a");
+    expect(ids[1]).toBe("c");
+    expect(beats[ids.indexOf("b") + 1]).toMatchObject({ kind: "project", when: "2026" });
+    expect(beats[ids.indexOf("b") - 1]).toMatchObject({ kind: "project", when: "2025" });
   });
 
   it("gives every project exactly one beat, under its own year, title and fact", () => {

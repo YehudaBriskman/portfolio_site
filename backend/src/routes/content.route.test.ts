@@ -200,7 +200,7 @@ describe("/api/admin/content", () => {
       const res = await asAdmin(request(createApp()).post("/api/admin/content/story/publish")).send({ data });
       expect(res.status).toBe(400);
       expect(res.body.issues).toEqual([
-        { path: "interludes.0.after", message: 'Interlude "loop-open" follows "no-such-beat", which is not a beat' },
+        { path: "interludes.0.after", message: 'Interlude "loop-team" follows "no-such-beat", which is not a beat' },
       ]);
     });
 
@@ -360,14 +360,15 @@ describe("the crawler renders read the store", () => {
     });
     expect(heads).toEqual([
       "2021: Started shipping",
+      "2023 – 2024: Full-stack engineer",
+      "2024 – 2026: Full-stack engineer &amp; team leader",
       "2025: Programming with Yehuda",
       "2025: Icaros",
       "2026: WindoM",
       "2026: Bothy",
+      "2026: MAO: Magic Art Online",
       "2026: Portfolio site",
       "2026: oci-free",
-      "Then: Full-stack engineer",
-      "Then: Technical team lead",
       "Now: AI R&amp;D team lead",
     ]);
   });

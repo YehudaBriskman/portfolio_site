@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import HeGlyph from "@/components/admin/posts/HeGlyph";
 import { DataTable, type Column, type DataTableWords } from "@/components/ui/DataTable";
@@ -25,6 +25,7 @@ import { ARROWS } from "@/i18n/words";
 import { useLang } from "@/components/dashboard/i18n";
 import styles from "@/components/admin/content/EditorPhone.module.css";
 import EditorFrame from "@/components/admin/content/EditorFrame";
+import { HomePicker } from "@/components/admin/content/HomePicker";
 import MediaPicker from "@/components/admin/MediaPicker";
 import { useContentEditor } from "@/components/admin/content/editor";
 import {
@@ -68,6 +69,8 @@ const blank = (order: number): Project => ({
   solution: null,
   differentiation: null,
   evolution: [],
+  pictures: [],
+  home: false,
   claims: [],
   order,
   storyLine: { en: "" },
@@ -124,6 +127,14 @@ export default function AdminProjects() {
           if (next.length > items.length) setPicked(next.length - 1);
           else if (next.length < items.length && !phone) setPicked(null);
         };
+
+        const homePicker = (
+          <HomePicker
+            items={items}
+            iconOnly={phone}
+            onChange={(i, on) => editor.edit((d) => void (d.items[i].home = on))}
+          />
+        );
 
         /* The fields, made once. The desktop lays them out as four sections; a
            phone as four groups (Basics, Links, Media, Details), so a field is
@@ -247,6 +258,31 @@ export default function AdminProjects() {
               )}
             </ListField>
           ),
+          pictures: (
+            <ListField
+              id="project-pictures"
+              path={`${base}.pictures`}
+              legend="More pictures"
+              hint="Shown on the project's page, after the cover."
+              items={p.pictures ?? []}
+              name={(x) => x.caption.en.slice(0, 40) || "New picture"}
+              make={() => ({ src: "", alt: { en: "" }, caption: { en: "" } })}
+              max={8}
+              addLabel="Add a picture"
+              onChange={(next) => set((d) => void (d.pictures = next))}
+            >
+              {(x, i) => (
+                <>
+                  <div className="min-w-0">
+                    <PlainField id={`project-pictures-${i}-src`} path={`${base}.pictures.${i}.src`} label="Image" mono dir="ltr" hint="A picture from the library, /projects/… or https://…" value={x.src} onChange={(v) => set((d) => void (d.pictures[i].src = v))} />
+                    <MediaPicker value={x.src} onChange={(url) => set((d) => void (d.pictures[i].src = url))} />
+                  </div>
+                  <TextField id={`project-pictures-${i}-caption`} path={`${base}.pictures.${i}.caption`} label="Caption" value={x.caption} onChange={(t) => set((d) => void (d.pictures[i].caption = req(t)))} />
+                  <TextField id={`project-pictures-${i}-alt`} path={`${base}.pictures.${i}.alt`} label="Alt text" value={x.alt} onChange={(t) => set((d) => void (d.pictures[i].alt = req(t)))} />
+                </>
+              )}
+            </ListField>
+          ),
           claims: (
             <ListField
               id="project-claims"
@@ -326,6 +362,7 @@ export default function AdminProjects() {
                 addLabel={tr("Add a project")}
                 canAdd={items.length < 60}
                 make={() => blank(items.length)}
+                tools={homePicker}
               />
               {p && f && (
                 <div className="min-w-0">
@@ -350,6 +387,7 @@ export default function AdminProjects() {
                   </Section>
                   <Section title={w.group.media}>
                     {f.image}
+                    {f.pictures}
                     {f.tint}
                   </Section>
                   <Section title={w.group.details}>
@@ -402,6 +440,7 @@ export default function AdminProjects() {
               }}
               onAdd={() => changeList([...items, blank(items.length)])}
               canAdd={items.length < 60}
+              tools={homePicker}
             />
             <SidePanel open={Boolean(p && f)} onOpenChange={(o) => !o && setPicked(null)} title={p ? p.title || tr("Untitled") : ""}>
               {p && f && (
@@ -424,6 +463,7 @@ export default function AdminProjects() {
                     </Section>
                     <Section title={w.group.media}>
                       {f.image}
+                      {f.pictures}
                       {f.tint}
                     </Section>
                     <Section title={w.group.details}>
@@ -465,6 +505,8 @@ type PhoneListProps = {
   addLabel: string;
   canAdd: boolean;
   make: () => Project;
+  /** In the list's head, so it costs the first screen no height. */
+  tools: ReactNode;
 };
 
 /**
@@ -472,7 +514,7 @@ type PhoneListProps = {
  * year, one glyph when the Hebrew needs work), tapped to edit it. Reordering
  * and removing sit behind one Reorder button, so no row carries buttons.
  */
-function ProjectListPhone({ items, at, reordering, onReordering, onPick, onChange, heStatus, addLabel, canAdd, make }: PhoneListProps) {
+function ProjectListPhone({ items, at, reordering, onReordering, onPick, onChange, heStatus, addLabel, canAdd, make, tools }: PhoneListProps) {
   const w = useContentWords();
   const Lead = ICON.project;
   const id = useId();
@@ -487,7 +529,8 @@ function ProjectListPhone({ items, at, reordering, onReordering, onPick, onChang
         <h2 id="projects-list-title" className={styles.listTitle}>
           {w.reorder.list}
         </h2>
-        <span className="flex items-center gap-2">
+        <span className="flex shrink-0 items-center gap-2">
+          {!reordering && tools}
           {canAdd && !reordering && (
             <button type="button" className={`a-btn a-btn-ghost ${styles.iconBtn}`} aria-label={addLabel} onClick={() => {
                 setAll(true);
@@ -547,6 +590,8 @@ type TableProps = {
   onRemove: (i: number) => void;
   onAdd: () => void;
   canAdd: boolean;
+  /** Beside the add button. */
+  tools: ReactNode;
 };
 
 /**
@@ -554,7 +599,7 @@ type TableProps = {
  * Edit (the side panel), Move up, Move down and, behind More, Remove. A project's own title and address
  * are the one identifier; its Hebrew is one glyph, said by the glyph alone.
  */
-function ProjectsTable({ items, heStatus, onOpen, onMove, onRemove, onAdd, canAdd }: TableProps) {
+function ProjectsTable({ items, heStatus, onOpen, onMove, onRemove, onAdd, canAdd, tools }: TableProps) {
   const pw = useProjectsWords();
   const w = useAdminWords();
   const at = (row: Project) => items.indexOf(row);
@@ -607,14 +652,15 @@ function ProjectsTable({ items, heStatus, onOpen, onMove, onRemove, onAdd, canAd
   ];
   return (
     <>
-      {canAdd && (
-        <p className="mb-3 flex justify-end">
+      <div className="mb-3 flex flex-wrap justify-end gap-2">
+        {tools}
+        {canAdd && (
           <button type="button" className="a-btn a-btn-ghost min-h-11 rounded-[var(--a-r-ctl)] md:min-h-8" onClick={onAdd}>
             <Icon icon={ICON.add} aria-hidden="true" />
             {pw.add}
           </button>
-        </p>
-      )}
+        )}
+      </div>
       <DataTable<Project>
         label={pw.listLabel}
         rows={items}

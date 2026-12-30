@@ -38,11 +38,11 @@ export const NEW_PROJECTS = {
  */
 export const PICTURES = {
   "portfolio_site.jpg": {
-    alt: "The home page of yehudabriskman.com: PORTFOLIO in large black capitals on a cream page, the name and \"full-stack, mostly frontend\" beneath, and a cut-out photograph of Yehuda in sunglasses below them.",
+    alt: "The home page of yehudabriskman.com: YEHUDA BRISKMAN in large black capitals on a cream page, \"Portfolio — AI R&D team lead\" beneath, and a cut-out photograph of Yehuda in sunglasses below them.",
     caption: "yehudabriskman.com, the live home page.",
     credit: "",
     he: {
-      alt: "עמוד הבית של yehudabriskman.com: המילה PORTFOLIO באותיות שחורות גדולות על רקע שמנת, השם ו־\"full-stack, mostly frontend\" מתחתיה, ותצלום גזור של יהודה במשקפי שמש מתחת להם.",
+      alt: "עמוד הבית של yehudabriskman.com: השם YEHUDA BRISKMAN באותיות שחורות גדולות על רקע שמנת, השורה \"Portfolio — AI R&D team lead\" מתחתיו, ותצלום גזור של יהודה במשקפי שמש מתחת להם.",
       caption: "yehudabriskman.com, עמוד הבית כפי שהוא באוויר.",
     },
   },

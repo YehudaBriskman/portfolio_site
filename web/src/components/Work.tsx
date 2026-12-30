@@ -1,6 +1,6 @@
 import Action from "@/components/ui/Action";
 import ProjectRun from "@/components/projects/ProjectRun";
-import { useProjects } from "@/hooks/useProjects";
+import { homeProjects, useProjects } from "@/hooks/useProjects";
 import { useHomeWords } from "@/i18n/pages";
 
 /*
@@ -70,20 +70,15 @@ import { useHomeWords } from "@/i18n/pages";
  */
 
 /*
- * How many fit on the home page.
- *
- * Four is enough for the run to read as a line — two or three cards on a
- * laptop's screen at once for most of the hold — and the point past which the
- * home page starts doing the catalogue's job. The run's spacing and runway are
- * derived from the count, so changing this changes the hold's length and not
- * its shape.
+ * Which projects are here is the owner's pick, made in the admin's project
+ * list, and so is how many. The run's spacing and runway are derived from the
+ * count, so a longer pick lengthens the hold and does not change its shape.
  */
-const HOME_COUNT = 4;
 
 export default function Work() {
   const { items } = useProjects();
   const w = useHomeWords();
-  const shown = items.slice(0, HOME_COUNT);
+  const shown = homeProjects(items);
 
   /* `z-[2]`: over anything the next section lifts (#191). The living line
      used to start at the run's centre and reach up into this act; since

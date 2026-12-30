@@ -141,7 +141,7 @@ export const plateTitle = {
  * has finished arriving, so it is the one that has to stand on its own.
  */
 export const heroPhrases = [
-  "Technology",
+  "Integrations",
   "Product builder",
   "Build boldly",
   "Applied AI",
@@ -167,7 +167,7 @@ export const heroHebrew: {
 } = {
   where: "ישראל",
   fact: "Portfolio — ראש צוות מו״פ AI",
-  phrases: { Technology: "טכנולוגיה", "Product builder": "בונה מוצרים", "Applied AI": "בינה מלאכותית יישומית" },
+  phrases: { Integrations: "אינטגרציות", "Product builder": "בונה מוצרים", "Applied AI": "בינה מלאכותית יישומית" },
   replyWithin: "בדרך כלל תוך יום",
   aboutHeading: "איך אני עובד",
 };
@@ -237,16 +237,18 @@ export const about: {
       lines: [
         "I'm an AI R&D team lead and a software engineer in Tel Aviv.",
         "I lead an AI research and development team, and I still write and review code every day. I never wanted the version of the job where you stop.",
+        "Most of my work is where systems meet: integrations, architecture, and turning AI research into software people use.",
       ],
     },
     {
       label: "Before",
-      lines: ["Before that I was a full-stack engineer at Momentum Tailored Solutions."],
+      lines: ["Before that I led a software team that built end-to-end systems and AI-integrated applications, and I was a full-stack engineer at Momentum Tailored Solutions."],
     },
     {
       label: "Outside work",
       lines: [
         "Outside work I ship my own products end to end: WindoM, a Chrome extension published in the Web Store, and Bothy, a console that reports what's running by asking Docker rather than by reading a list someone has to remember to update.",
+        "The newest one is MAO, a game about researching and inventing magic.",
       ],
     },
   ],

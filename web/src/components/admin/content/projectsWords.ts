@@ -28,6 +28,8 @@ export const useProjectsWords = defineWords(
     stateHint: "A key or a release tag",
     none: "No projects yet.",
     listLabel: "Projects",
+    home: "Home page",
+    homePick: (n: number, total: number) => `Home page: ${n} of ${total}`,
   },
   {
     add: "פרויקט חדש",
@@ -49,5 +51,7 @@ export const useProjectsWords = defineWords(
     stateHint: "מפתח או תג גרסה",
     none: "אין פרויקטים עדיין.",
     listLabel: "פרויקטים",
+    home: "דף הבית",
+    homePick: (n: number, total: number) => `דף הבית: ${n} מתוך ${total}`,
   },
 );

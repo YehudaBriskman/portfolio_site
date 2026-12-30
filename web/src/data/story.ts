@@ -30,7 +30,7 @@ import { withStop } from "@/i18n/words";
  * Each project beat's year is the project's own `year`, its title the
  * project's own `title`, and its first line the project's own `fact` — the
  * same three words the collection prints, so the two axes agree. `LINES` adds
- * at most one sentence after it. The start (`plate.shippingSince`) and the two
+ * at most one sentence after it. The start (`plate.shippingSince`) and the
  * role beats are the only beats written by hand.
  *
  * PICTURES ARE DATA
@@ -138,10 +138,11 @@ export const RATIO = "3 / 2";
 export const LINES: Record<string, string> = {
   icaros: "A learning project: a React front end on a Node.js and MongoDB back end.",
   "programming-with-yehuda": "A learning project, written to practise React and Node.",
-  windom: "Published in the Chrome Web Store: a review, a privacy policy, an update channel.",
+  windom: "I founded it and run it: in the Chrome Web Store, with calendar, mail and music integrations.",
   bothy: "Source available. The install has to work on a machine its author has never seen.",
   "portfolio-site": "Released by tag: a push to main reaches preprod, and only a tag reaches this site.",
   "oci-free": "The machine under this site, written down so it can be built again.",
+  mao: "In progress: the rules of magic are a C# core, and the engine only draws them.",
 };
 
 /** The beats written by hand. The start's year is `plate.shippingSince`. */
@@ -151,30 +152,34 @@ export const START = {
 };
 
 /*
- * The roles, in order, after the projects. `when` is a moment rather than
- * a year until the owner gives the years; changing it to "2023" is the whole
- * edit.
+ * The roles, in order, with the years the owner gave (2026-12-30, the same as
+ * his LinkedIn profile). A role whose `when` holds a year sits at the first
+ * one, before that year's projects; a role with no year ("Now") closes the
+ * story after everything else.
  */
 export const ROLES: Array<Pick<Beat, "id" | "when" | "title" | "lines">> = [
   {
     id: "full-stack",
-    when: "Then",
+    when: "2023 – 2024",
     title: "Full-stack engineer",
-    lines: ["Building software across the whole stack."],
+    lines: ["Full-stack applications, backend services and system integrations."],
   },
   {
     id: "team-lead",
-    when: "Then",
-    title: "Technical team lead",
-    lines: ["Led a small team that built and ran internal software."],
+    when: "2024 – 2026",
+    title: "Full-stack engineer & team leader",
+    lines: [
+      "Led a software team while building end-to-end systems and AI-integrated applications.",
+      "Hands-on engineering, technical leadership and mentoring.",
+    ],
   },
   {
     id: "now",
     when: "Now",
     title: "AI R&D team lead",
     lines: [
-      "Leading an AI research and development team.",
-      "Still writing and reviewing code every day.",
+      "Leading an AI research and development team: technical direction, delivery and people.",
+      "Bridging AI research and software engineering, and still writing code every day.",
     ],
   },
 ];
@@ -192,9 +197,8 @@ export const LAYOUTS: Record<string, BeatLayout> = {
 
 /*
  * The interludes: where the line breaks out of the timeline and draws a loop
- * round a few words. Never further apart as the story goes on — after two
- * beats, then three, then three — so the scroll does not slow towards now. Each
- * names the beat it follows, and `buildStory` refuses one that names no beat.
+ * round a few words. Never further apart as the story goes on, so the
+ * scroll does not slow towards now. Each names the beat it follows, and `buildStory` refuses one that names no beat.
  *
  * Both languages are in the DOM, each with its own `lang`; the stylesheet
  * shows the Hebrew under <html lang="he"> and the English otherwise, and the
@@ -202,8 +206,13 @@ export const LAYOUTS: Record<string, BeatLayout> = {
  */
 export const INTERLUDES: Interlude[] = [
   {
+    id: "loop-team",
+    after: "full-stack",
+    words: { en: "Then, a team.", he: "ואז — צוות." },
+  },
+  {
     id: "loop-open",
-    after: "programming-with-yehuda",
+    after: "icaros",
     words: { en: "Things other people could open.", he: "דברים שאחרים יכולים לפתוח." },
   },
   {
@@ -211,18 +220,19 @@ export const INTERLUDES: Interlude[] = [
     after: "bothy",
     words: { en: "Then, things they relied on.", he: "ואז — מערכות שאחרים סומכים עליהן." },
   },
-  {
-    id: "loop-team",
-    after: "full-stack",
-    words: { en: "Then, a team.", he: "ואז — צוות." },
-  },
 ];
 
 /**
- * Pictures, keyed by beat id. Empty until the owner supplies them; each one
- * replaces that beat's empty card with no layout shift.
+ * Pictures, keyed by beat id. A beat without one keeps its empty card until
+ * the owner supplies it, with no layout shift. The rest of his are in the
+ * content store.
  */
-export const IMAGES: Record<string, StoryImage> = {};
+export const IMAGES: Record<string, StoryImage> = {
+  mao: {
+    src: "/projects/mao.jpg",
+    alt: "The traveller in a teal cloak looks over an evening camp: a lit cabin, a campfire, a workbench and a pine wood under a wide sky.",
+  },
+};
 
 /** The beats written by hand, and the year the story starts. */
 export type StoryHand = {
@@ -261,17 +271,25 @@ export function buildStory(
   const firstYear = hand.shippingSince;
   const lastYear = Math.max(...table.map((p) => Number(p.year)));
 
-  const beats: Omit<Beat, "ratio" | "image" | "layout">[] = [
+  type Bare = Omit<Beat, "ratio" | "image" | "layout">;
+  const roles: Bare[] = ROLES.map((r) => ({ ...r, kind: "role" as const }));
+  const yearIn = (b: Bare) => /\d{4}/.exec(b.when)?.[0];
+
+  const beats: Bare[] = [
     { id: `start-${firstYear}`, kind: "start", when: String(firstYear), ...START },
-    ...ordered.map((p) => ({
-      id: p.slug,
-      kind: "project" as const,
-      when: p.year,
-      title: p.title,
-      lines: [withStop(p.fact), lines[p.slug]],
-      href: `/projects/${p.slug}`,
-    })),
-    ...ROLES.map((r) => ({ ...r, kind: "role" as const })),
+    ...[
+      ...roles.filter(yearIn),
+      ...ordered.map((p) => ({
+        id: p.slug,
+        kind: "project" as const,
+        when: p.year,
+        title: p.title,
+        lines: [withStop(p.fact), lines[p.slug]],
+        href: `/projects/${p.slug}`,
+      })),
+      /* Stable, so within a year the roles come before the projects. */
+    ].sort((a, b) => Number(yearIn(a)) - Number(yearIn(b))),
+    ...roles.filter((r) => !yearIn(r)),
   ];
 
   const ids = new Set(beats.map((b) => b.id));

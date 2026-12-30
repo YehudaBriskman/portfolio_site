@@ -153,6 +153,19 @@ describe("page kinds (#308)", () => {
     if (p.highlights.length) expect(res.text).toContain("<h2>Worth knowing</h2>");
   });
 
+  it("puts a project's further pictures in its body, with their words", async () => {
+    const res = await request(createApp()).get("/api/seo/render/he/projects/mao");
+    expect(res.text).toContain("<h2>תמונות</h2>");
+    expect(res.text).toMatch(/<figure><img src="\/projects\/mao_lantern\.jpg" alt="[^"]*[א-ת][^"]*" loading="lazy" \/><figcaption>/);
+  });
+
+  it("tells the journey in the page's order: a dated role before its year's projects, now last", async () => {
+    const res = await request(createApp()).get("/api/seo/render/story");
+    const at = ["2023 – 2024: ", "2024 – 2026: ", "2025: ", "2026: ", "Now: "].map((s) => res.text.indexOf(`<h2>${s}`));
+    expect(at[0]).toBeGreaterThan(0);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+  });
+
   it("preloads the home page's portrait, its largest paint", async () => {
     const res = await request(createApp()).get("/api/seo/render/home");
     expect(res.text).toMatch(/<link rel="preload" as="image" href="\/img\/yehuda-cut\.webp" imagesrcset="[^"]+" imagesizes="[^"]+"/);

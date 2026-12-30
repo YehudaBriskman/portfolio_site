@@ -106,6 +106,22 @@ describe("content editors", () => {
     expect(items.map((i) => i.order)).toEqual(items.map((_, i) => i));
   });
 
+  it("picks which projects the home page shows, several in one visit", async () => {
+    const calls = stubApi("projects", seedBundle().projects);
+    page(<AdminProjects />);
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Home page: 5 of 7" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Icaros" }));
+    /* The menu stays open, so the next one is a click away. */
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "WindoM" }));
+    expect(screen.getByRole("menuitemcheckbox", { name: "Icaros" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("menuitemcheckbox", { name: "WindoM" })).toHaveAttribute("aria-checked", "false");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await saveDraft();
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    const items = (calls.find((c) => c.method === "PUT")!.body as { data: { items: Array<{ slug: string; home: boolean }> } }).data.items;
+    expect(items.filter((i) => i.home).map((i) => i.slug).sort()).toEqual(["bothy", "icaros", "mao", "oci-free", "portfolio-site"]);
+  });
+
   it("a project's image can be picked from the media library (#253)", async () => {
     const url = "https://yehudabriskman.com/api/images/media/windom-01a68d";
     const LIBRARY = {
