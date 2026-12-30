@@ -529,7 +529,7 @@ function ProjectListPhone({ items, at, reordering, onReordering, onPick, onChang
         <h2 id="projects-list-title" className={styles.listTitle}>
           {w.reorder.list}
         </h2>
-        <span className="flex items-center gap-2">
+        <span className="flex shrink-0 items-center gap-2">
           {!reordering && tools}
           {canAdd && !reordering && (
             <button type="button" className={`a-btn a-btn-ghost ${styles.iconBtn}`} aria-label={addLabel} onClick={() => {
