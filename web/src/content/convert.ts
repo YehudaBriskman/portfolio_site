@@ -58,6 +58,7 @@ function projectToStore(p: Project): StoreProject {
     differentiation: p.differentiation ? t(p.differentiation) : null,
     evolution: (p.evolution ?? []).map((s) => ({ when: s.when, what: t(s.what) })),
     pictures: (p.pictures ?? []).map((x, i) => ({ src: x.src, alt: tt(x.alt, he?.pictures?.[i]?.alt), caption: tt(x.caption, he?.pictures?.[i]?.caption) })),
+    home: p.home ?? true,
     claims: [],
     order: p.order,
     storyLine: tt(LINES[p.slug] ?? "", he?.storyLine),
@@ -165,6 +166,7 @@ function projectFromStore(p: StoreProject, tx: (x: Text) => string): Project {
     highlights: p.highlights.map(tx),
     order: p.order,
   };
+  if (p.home === false) out.home = false;
   if (p.image) out.image = p.image;
   if (p.link) out.link = p.link;
   if (p.linkLabel) out.linkLabel = p.linkLabel;

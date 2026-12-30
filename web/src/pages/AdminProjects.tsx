@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import HeGlyph from "@/components/admin/posts/HeGlyph";
 import { DataTable, type Column, type DataTableWords } from "@/components/ui/DataTable";
@@ -25,6 +25,7 @@ import { ARROWS } from "@/i18n/words";
 import { useLang } from "@/components/dashboard/i18n";
 import styles from "@/components/admin/content/EditorPhone.module.css";
 import EditorFrame from "@/components/admin/content/EditorFrame";
+import { HomePicker } from "@/components/admin/content/HomePicker";
 import MediaPicker from "@/components/admin/MediaPicker";
 import { useContentEditor } from "@/components/admin/content/editor";
 import {
@@ -69,6 +70,7 @@ const blank = (order: number): Project => ({
   differentiation: null,
   evolution: [],
   pictures: [],
+  home: false,
   claims: [],
   order,
   storyLine: { en: "" },
@@ -125,6 +127,13 @@ export default function AdminProjects() {
           if (next.length > items.length) setPicked(next.length - 1);
           else if (next.length < items.length && !phone) setPicked(null);
         };
+
+        const homePicker = (
+          <HomePicker
+            items={items}
+            onChange={(i, on) => editor.edit((d) => void (d.items[i].home = on))}
+          />
+        );
 
         /* The fields, made once. The desktop lays them out as four sections; a
            phone as four groups (Basics, Links, Media, Details), so a field is
@@ -338,6 +347,7 @@ export default function AdminProjects() {
         if (phone) {
           return (
             <div className="mt-4 min-w-0">
+              <div className="mb-3">{homePicker}</div>
               <ProjectListPhone
                 items={items}
                 at={at}
@@ -429,6 +439,7 @@ export default function AdminProjects() {
               }}
               onAdd={() => changeList([...items, blank(items.length)])}
               canAdd={items.length < 60}
+              tools={homePicker}
             />
             <SidePanel open={Boolean(p && f)} onOpenChange={(o) => !o && setPicked(null)} title={p ? p.title || tr("Untitled") : ""}>
               {p && f && (
@@ -575,6 +586,8 @@ type TableProps = {
   onRemove: (i: number) => void;
   onAdd: () => void;
   canAdd: boolean;
+  /** Beside the add button. */
+  tools: ReactNode;
 };
 
 /**
@@ -582,7 +595,7 @@ type TableProps = {
  * Edit (the side panel), Move up, Move down and, behind More, Remove. A project's own title and address
  * are the one identifier; its Hebrew is one glyph, said by the glyph alone.
  */
-function ProjectsTable({ items, heStatus, onOpen, onMove, onRemove, onAdd, canAdd }: TableProps) {
+function ProjectsTable({ items, heStatus, onOpen, onMove, onRemove, onAdd, canAdd, tools }: TableProps) {
   const pw = useProjectsWords();
   const w = useAdminWords();
   const at = (row: Project) => items.indexOf(row);
@@ -635,14 +648,15 @@ function ProjectsTable({ items, heStatus, onOpen, onMove, onRemove, onAdd, canAd
   ];
   return (
     <>
-      {canAdd && (
-        <p className="mb-3 flex justify-end">
+      <div className="mb-3 flex flex-wrap justify-end gap-2">
+        {tools}
+        {canAdd && (
           <button type="button" className="a-btn a-btn-ghost min-h-11 rounded-[var(--a-r-ctl)] md:min-h-8" onClick={onAdd}>
             <Icon icon={ICON.add} aria-hidden="true" />
             {pw.add}
           </button>
-        </p>
-      )}
+        )}
+      </div>
       <DataTable<Project>
         label={pw.listLabel}
         rows={items}

@@ -170,6 +170,8 @@ export const ProjectSchema = z.object({
   evolution: z.array(z.object({ when: z.string().trim().min(1, "When is required").max(24), what: text(240) })).max(8).default([]),
   /** Further pictures for the detail page, after the cover. The caption is read, the alt describes. */
   pictures: z.array(z.object({ src: ImageRefSchema, alt: text(240), caption: text(160) })).max(8).default([]),
+  /** Whether the home page shows it. Any number may be; content saved before the choice existed shows all. */
+  home: z.boolean().default(true),
   /** Admin only. */
   claims: z.array(ClaimSchema).max(20).default([]),
   /** Ascending. Under 20 is featured; everything else is the archive. */

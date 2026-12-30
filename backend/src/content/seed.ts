@@ -130,6 +130,7 @@ export const CONTENT_SEED: unknown = {
         "differentiation": null,
         "evolution": [],
         "pictures": [],
+        "home": true,
         "claims": [],
         "order": 10,
         "storyLine": {
@@ -250,6 +251,7 @@ export const CONTENT_SEED: unknown = {
         "differentiation": null,
         "evolution": [],
         "pictures": [],
+        "home": true,
         "claims": [],
         "order": 11,
         "storyLine": {
@@ -396,6 +398,7 @@ export const CONTENT_SEED: unknown = {
             }
           }
         ],
+        "home": true,
         "claims": [],
         "order": 20,
         "storyLine": {
@@ -521,6 +524,7 @@ export const CONTENT_SEED: unknown = {
         "differentiation": null,
         "evolution": [],
         "pictures": [],
+        "home": true,
         "claims": [],
         "order": 21,
         "storyLine": {
@@ -647,6 +651,7 @@ export const CONTENT_SEED: unknown = {
         "differentiation": null,
         "evolution": [],
         "pictures": [],
+        "home": true,
         "claims": [],
         "order": 22,
         "storyLine": {
@@ -710,6 +715,7 @@ export const CONTENT_SEED: unknown = {
         "differentiation": null,
         "evolution": [],
         "pictures": [],
+        "home": false,
         "claims": [],
         "order": 50,
         "storyLine": {
@@ -773,6 +779,7 @@ export const CONTENT_SEED: unknown = {
         "differentiation": null,
         "evolution": [],
         "pictures": [],
+        "home": false,
         "claims": [],
         "order": 51,
         "storyLine": {

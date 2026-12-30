@@ -149,6 +149,8 @@ export type Project = {
   pictures?: ProjectPicture[];
   /** Decisions worth defending, with the reasoning. Shown in full on the detail page. */
   decisions?: ProjectDecision[];
+  /** Whether the home page shows it; absent is yes. */
+  home?: boolean;
   /** Ascending. Under 20 is featured; everything else is the archive. */
   order: number;
 };
@@ -489,6 +491,7 @@ export const projects: Project[] = [
     status: "Learning project",
     state: "archive",
     highlights: [],
+    home: false,
     order: 50,
   },
   {
@@ -515,6 +518,7 @@ export const projects: Project[] = [
     status: "Learning project",
     state: "archive",
     highlights: [],
+    home: false,
     order: 51,
   },
 ];
