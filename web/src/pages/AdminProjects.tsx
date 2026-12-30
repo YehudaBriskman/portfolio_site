@@ -131,6 +131,7 @@ export default function AdminProjects() {
         const homePicker = (
           <HomePicker
             items={items}
+            iconOnly={phone}
             onChange={(i, on) => editor.edit((d) => void (d.items[i].home = on))}
           />
         );
@@ -347,7 +348,6 @@ export default function AdminProjects() {
         if (phone) {
           return (
             <div className="mt-4 min-w-0">
-              <div className="mb-3">{homePicker}</div>
               <ProjectListPhone
                 items={items}
                 at={at}
@@ -362,6 +362,7 @@ export default function AdminProjects() {
                 addLabel={tr("Add a project")}
                 canAdd={items.length < 60}
                 make={() => blank(items.length)}
+                tools={homePicker}
               />
               {p && f && (
                 <div className="min-w-0">
@@ -504,6 +505,8 @@ type PhoneListProps = {
   addLabel: string;
   canAdd: boolean;
   make: () => Project;
+  /** In the list's head, so it costs the first screen no height. */
+  tools: ReactNode;
 };
 
 /**
@@ -511,7 +514,7 @@ type PhoneListProps = {
  * year, one glyph when the Hebrew needs work), tapped to edit it. Reordering
  * and removing sit behind one Reorder button, so no row carries buttons.
  */
-function ProjectListPhone({ items, at, reordering, onReordering, onPick, onChange, heStatus, addLabel, canAdd, make }: PhoneListProps) {
+function ProjectListPhone({ items, at, reordering, onReordering, onPick, onChange, heStatus, addLabel, canAdd, make, tools }: PhoneListProps) {
   const w = useContentWords();
   const Lead = ICON.project;
   const id = useId();
@@ -527,6 +530,7 @@ function ProjectListPhone({ items, at, reordering, onReordering, onPick, onChang
           {w.reorder.list}
         </h2>
         <span className="flex items-center gap-2">
+          {!reordering && tools}
           {canAdd && !reordering && (
             <button type="button" className={`a-btn a-btn-ghost ${styles.iconBtn}`} aria-label={addLabel} onClick={() => {
                 setAll(true);
